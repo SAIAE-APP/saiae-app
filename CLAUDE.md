@@ -750,11 +750,14 @@ repetir `versionCode`: subir a cada build. Validar em aparelho Android 7–11 e
   `tests/onboardingBanco.staging.mjs`. O assistente e o checklist não oferecem nem citam IA/CRM (ver
   "Módulos pagos"). Política de Privacidade (seções 2, 7, 8, 9) descreve origem/categoria/endereço/CNPJ, a
   consulta por terceiros, as conversas da IA (máx. 30 dias) e os leads do panfleto. Ordem de deploy: migrations →
-  edge function → app com a flag DESLIGADA; ligar no staging para testar e só em produção com ordem do João,
-  primeiro numa conta de teste. Pendente de validação ponta a ponta: o roteiro E2E ainda não foi executado.
+  edge function → app. ATENÇÃO (2026-12-01): a flag agora é LIGADA POR PADRÃO, então um deploy comum já liga o assistente; para
+  mantê-lo desligado em produção, gere o build com `VITE_ONBOARDING_CONFIG=0`. A migration `20261201100000_onboarding_backfill_barracas_antigas.sql`
+  (marca como concluídas as barracas antigas com `onboarding_etapa = 0`) DEVE ser aplicada ANTES do deploy do app; conferir por SQL que
+  `select count(*) from barracas where onboarding_concluido_em is null and onboarding_etapa = 0` dá 0. Virar a flag também liga o cartão
+  do checklist do Hub (`CartaoChecklistOnboarding`) para todos os donos existentes. Testar antes numa conta de teste, com ordem do João. Pendente de validação ponta a ponta: o roteiro E2E ainda não foi executado.
 - Kits iniciais por tipo de negócio (2026-10-09/10; spec `docs/superpowers/specs/2026-10-09-kits-iniciais-design.md`,
   PRs #139–#143 + este). O assistente pode montar um **cardápio de exemplo** (categorias, itens, grupos de opções)
-  do tipo de negócio, atrás de `VITE_ONBOARDING_KITS=1` (além de `VITE_ONBOARDING_CONFIG=1`; sem ela o assistente e
+  do tipo de negócio, atrás de `VITE_ONBOARDING_KITS=1` (além do assistente ligado, o que já é o padrão e só `VITE_ONBOARDING_CONFIG=0` desliga; sem ele o assistente e
   Ajustes ficam como antes). Fluxo, sem passo novo: o kit é ESCOLHIDO no passo 2 (`SeletorDeKit`; grava
   `perfis_usuario.kit_inicial`, ou `nenhum` = "começar do zero") e APLICADO ao fim do passo 3, depois de criar a
   barraca (`aplicarKit` → RPC `onboarding_aplicar_kit`); a retomada reaplica se o app fechou no meio (idempotente);

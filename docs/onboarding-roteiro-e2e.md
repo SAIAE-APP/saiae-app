@@ -64,7 +64,7 @@ Com a flag ligada (padrão). O dono de uma barraca com o assistente por concluir
 | 3b.4 | Use o botão **Voltar** do navegador várias vezes. | Nunca chega a uma tela do sistema; fica no assistente (ou sai para o login/site). | ☐ |
 | 3b.5 | Abra a URL `/<seu-slug>/cardapio` (cardápio público). | Abre normalmente: o cardápio público não é travado. | ☐ |
 | 3b.6 | Nos passos obrigatórios (3, 6, 7, 8), procure um jeito de pular. | Não existe "Fazer depois"; o botão fica desabilitado até preencher. Os opcionais (1, 2, 4, 5, 9) têm "Fazer depois". | ☐ |
-| 3b.7 | Pule todos os opcionais e chegue à tela final. | A tela final aparece ("Preparando a cozinha…" e depois "Tudo pronto") e **só então** o sistema é liberado. | ☐ |
+| 3b.7 | Pule todos os opcionais e chegue à tela final. | A tela final aparece ("Preparando seu app…" e depois "Tudo pronto") e **só então** o sistema é liberado. | ☐ |
 | 3b.8 | Na tela "Tudo pronto". | Mostra "O que ficou configurado" com horário, pagamento, atendimento e, se informados, taxa de entrega, endereço, CNPJ e o cardápio de exemplo. Os valores batem com o que você digitou. | ☐ |
 | 3b.9 | Toque "Ir para o início". | Abre o início da barraca com tudo já aplicado (confira em Ajustes: nome/link, horário, pagamento, modos, endereço, CNPJ, taxa). Daí em diante as URLs `/<slug>/...` abrem normais. | ☐ |
 | 3b.10 | Entre com um **funcionário** de uma barraca com o assistente pendente (a equipe cria no banco). | O funcionário usa o sistema normalmente (a trava é só do dono). | ☐ |
@@ -162,7 +162,7 @@ O assistente agora é obrigatório por padrão (`VITE_ONBOARDING_CONFIG=0` desli
 |---|---|---|---|
 | 11.1 | Conta nova, escolha "Tenho cozinha" no 8a. | Segue para os modos (8b). A barraca fica com cozinha ligada: Cozinha e Chamada aparecem no app. | ☐ |
 | 11.2 | Outra conta nova, escolha "Não tenho cozinha". | Pedido sai direto para o Histórico; Cozinha e Chamada somem do app. | ☐ |
-| 11.3 | Conta nova: feche o app entre o 8a e o 8b e abra de novo. | Retoma no 8b (ou no 8a, se não salvou) com a escolha da cozinha preservada, sem perder nada. | ☐ |
+| 11.3 | Conta nova: feche o app entre o 8a e o 8b e abra de novo. | Sempre retoma no 8a com a escolha salva já marcada (a resposta "respondida" vive só na memória e a etapa fica em 7), sem perder nada. | ☐ |
 | 11.4 | Conta nova: chegue ao 8a e toque Continuar sem mexer. | "Tenho cozinha" já vem marcada e é salva ao continuar. | ☐ |
 | 11.5 | Com o app gerado com `VITE_ONBOARDING_CONFIG=0`. | Fluxo antigo (nome + link), sem 8a e sem tela da IA. | ☐ |
 | 11.6 | Termine o assistente (tela final) e avance. | Aparece "Conecte sua IA" com o aviso de que nada muda sem aprovação no app e três exemplos de pedido. | ☐ |
@@ -182,4 +182,5 @@ O assistente agora é obrigatório por padrão (`VITE_ONBOARDING_CONFIG=0` desli
 ## 12. Depois do teste
 1. Apague as contas fictícias criadas (ou rode o re-seed do staging).
 2. Anote o que falhou com a hora e o número do item.
-3. Produção só com ordem do João e fora do horário de uso: migrations → função → app com a flag **desligada** → ligar a flag e testar com uma conta de teste → só então liberar.
+3. Produção só com ordem do João e fora do horário de uso: migrations (inclusive `20261201100000_onboarding_backfill_barracas_antigas.sql`) → função → app. A flag vem LIGADA por padrão: um deploy comum já liga o assistente e o cartão do checklist no Hub de todos os donos; para manter desligado, gere o build com `VITE_ONBOARDING_CONFIG=0`. Teste antes com uma conta de teste.
+4. Antes do deploy, confira no banco: `select count(*) from barracas where onboarding_concluido_em is null and onboarding_etapa = 0;` deve dar 0 depois do backfill.
