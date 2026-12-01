@@ -4,6 +4,7 @@ import { useAuth } from '../hooks/useAuth'
 import { useBarracasDoUsuario } from '../hooks/useBarracasDoUsuario'
 import { useBarracasPendentes } from '../hooks/useBarracasPendentes'
 import { onboardingConfigHabilitado, precisaVoltarAoAssistente } from '../lib/onboardingConfig'
+import { ehAppIOS } from '../lib/plataforma'
 import { assistenteSuspenso, registrarSalto } from '../lib/disjuntorAssistente'
 
 /**
@@ -19,7 +20,8 @@ export function GuardaAssistente({ escopo, children }: { escopo: 'slug' | 'lista
   const flagLigada = onboardingConfigHabilitado(import.meta.env.VITE_ONBOARDING_CONFIG)
   const pendentes = useBarracasPendentes(usuario, barracas, flagLigada)
 
-  if (!flagLigada) return <>{children}</>
+  // iOS: o assistente cria a barraca, e criar conta de empresa no app é vetado pela Apple (3.1.1).
+  if (!flagLigada || ehAppIOS()) return <>{children}</>
   if (carregando || pendentes === null) {
     return (
       <div className="flex min-h-dvh items-center justify-center bg-mesa-bg-base">

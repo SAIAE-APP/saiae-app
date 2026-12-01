@@ -110,6 +110,7 @@ describe('fiação', () => {
     const g = ler('src/components/GuardaAssistente.tsx')
     assert.match(g, /onboardingConfigHabilitado\(import\.meta\.env\.VITE_ONBOARDING_CONFIG\)/)
     assert.match(g, /<Navigate to="\/configurar" replace \/>/)
+    assert.match(g, /!flagLigada \|\| ehAppIOS\(\)/)
     assert.match(ler('src/hooks/useBarracasPendentes.ts'), /barracasComOnboardingPendente\(donas\)/)
   })
   test('falha de leitura nunca trava (lista vazia)', () => {
