@@ -303,6 +303,12 @@ export function onboardingConfigHabilitado(valor: unknown): boolean {
   return valor !== '0'
 }
 
+/** Passo 8a: a barraca tem cozinha? Sem cozinha, as telas Cozinha e Chamada somem do app. */
+export const OPCOES_COZINHA = [
+  { valor: true, titulo: 'Tenho cozinha', descricao: 'O pedido passa pela tela Cozinha (A fazer, depois Pronto) e a Chamada chama a senha.' },
+  { valor: false, titulo: 'Não tenho cozinha', descricao: 'O pedido sai direto para o Histórico e as telas Cozinha e Chamada somem do app.' },
+] as const
+
 /** Ordem dos passos do assistente: o 9 (taxa de entrega) só existe com Entrega ligada. */
 export function ordemDoAssistente(entregaAtiva: boolean): number[] {
   return [1, 2, 3, 4, 5, 6, 7, 8, ...(entregaAtiva ? [9] : []), 10]

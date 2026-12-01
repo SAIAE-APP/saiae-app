@@ -11,6 +11,7 @@ import { Icone } from '../components/ui/Icone'
 import { Input } from '../components/ui/Input'
 import { CampoHorarioDia } from '../components/CampoHorarioDia'
 import { SeletorMetodos } from '../components/SeletorMetodos'
+import { PassoCozinha } from '../components/PassoCozinha'
 import { SeletorModos } from '../components/SeletorModos'
 import { TODOS_OS_MODOS, modosAtivos } from '../lib/atendimento'
 import { urlPublica } from '../lib/urlPublica'
@@ -57,6 +58,7 @@ import {
   criarBarraca,
   registrarEvento,
   salvarCnpj,
+  salvarCozinha,
   salvarEndereco,
   salvarHorarios,
   salvarMetodos,
@@ -80,12 +82,14 @@ function MolduraPasso({
   ordem,
   podeVoltar,
   onVoltar,
+  tituloTela,
   children,
 }: {
   numero: number
   ordem: number[]
   podeVoltar: boolean
   onVoltar: () => void
+  tituloTela?: string
   children: React.ReactNode
 }) {
   const pos = posicaoNaOrdem(ordem, numero)
@@ -118,7 +122,7 @@ function MolduraPasso({
           </p>
         </div>
       </div>
-      <h1 className="mt-6 text-[28px] font-bold leading-[34px] text-mesa-text-primary">{titulo(numero)}</h1>
+      <h1 className="mt-6 text-[28px] font-bold leading-[34px] text-mesa-text-primary">{tituloTela ?? titulo(numero)}</h1>
       <div className="mt-4 flex flex-1 flex-col">{children}</div>
     </div>
   )
@@ -815,7 +819,7 @@ function TelaFinal({ barraca, onIrParaHub, onCadastrarItens, onAtivarPix, onRevi
     return (
       <div className="mx-auto flex min-h-dvh max-w-xl flex-col items-center justify-center gap-4 bg-mesa-bg-base px-6 text-center">
         <span className="size-12 animate-spin rounded-mesa-full border-4 border-mesa-neutral-100 border-t-mesa-orange-500 motion-reduce:animate-none dark:border-mesa-neutral-700" aria-hidden />
-        <h1 className="text-2xl font-bold text-mesa-text-primary">Preparando a cozinha...</h1>
+        <h1 className="text-2xl font-bold text-mesa-text-primary">Preparando seu app...</h1>
         <p className="text-sm text-mesa-text-secondary">Já já tudo fica pronto para o primeiro pedido.</p>
       </div>
     )
@@ -887,6 +891,8 @@ export function Configurar() {
   const [pronto, setPronto] = useState(false)
   const [barraca, setBarraca] = useState<Barraca | null>(null)
   const [passo, setPasso] = useState(1)
+  // 8a (cozinha) já respondido nesta sessão; a etapa 8 só conclui no 8b (modos).
+  const [cozinhaRespondida, setCozinhaRespondida] = useState(false)
   const [semanaInicial, setSemanaInicial] = useState<HorarioDia[]>(semanaFechada())
   // Kits iniciais (atrás de VITE_ONBOARDING_KITS): o que o dono escolheu no passo 2 e o aviso do resultado.
   const kitsLigado = onboardingKitsHabilitado(import.meta.env.VITE_ONBOARDING_KITS)
@@ -971,9 +977,10 @@ export function Configurar() {
   const irPara = useCallback((n: number) => setPasso(n), [])
   const seguinte = useCallback((feito: number) => setPasso(proximoPassoEm(ordem, feito)), [ordem])
   const anterior = useCallback(() => {
+    if (passo === 8 && cozinhaRespondida) return setCozinhaRespondida(false)
     const i = ordem.indexOf(passo)
     if (i > 0) setPasso(ordem[i - 1])
-  }, [passo, ordem])
+  }, [passo, ordem, cozinhaRespondida])
 
   // Voltar só até o 1º passo, e nunca para trás do passo 3 depois que a barraca existe (nome e link não mudam aqui).
   const podeVoltar = ordem.indexOf(passo) > 0 && !(barraca && ordem[ordem.indexOf(passo) - 1] < 3)
@@ -1007,6 +1014,8 @@ export function Configurar() {
   const sugestaoHorario = sugestoes.horario ? { horario: sugestoes.horario, rotulo: sugestoes.rotulo ?? '' } : null
   const sugestaoModos = sugestoes.modos ? { modos: sugestoes.modos, rotulo: sugestoes.rotulo ?? '' } : null
 
+  const mostraCozinha = passo === 8 && !!barraca && barraca.usa_cozinha !== undefined && !cozinhaRespondida
+
   if (passo === 10 && barraca) {
     return (
       <TelaFinal
@@ -1030,7 +1039,7 @@ export function Configurar() {
   }
 
   return (
-    <MolduraPasso numero={passo} ordem={ordem} podeVoltar={podeVoltar} onVoltar={anterior}>
+    <MolduraPasso numero={passo} ordem={ordem} podeVoltar={podeVoltar} onVoltar={anterior} tituloTela={mostraCozinha ? 'Como você trabalha' : undefined}>
       {avisoKit && passo > 3 && (
         <p role="status" className="mb-4 rounded-mesa-lg bg-mesa-surface p-3 text-sm text-mesa-text-secondary">
           {avisoKit}
@@ -1125,7 +1134,20 @@ export function Configurar() {
           }}
         />
       )}
-      {passo === 8 && barraca && (
+      {mostraCozinha && barraca && (
+        <PassoCozinha
+          inicial={barraca.usa_cozinha !== false}
+          rodape={(p) => <Rodape {...p} />}
+          onSalvar={async (usaCozinha) => {
+            const r = await salvarCozinha(barraca.id, usaCozinha)
+            if (!r.ok) return r.erro
+            setBarraca({ ...barraca, usa_cozinha: usaCozinha })
+            setCozinhaRespondida(true)
+            return null
+          }}
+        />
+      )}
+      {passo === 8 && barraca && !mostraCozinha && (
         <PassoModos
           inicial={sugestaoModos ? sugestaoModos.modos : modosAtivos(barraca)}
           sugestaoDe={sugestaoModos ? sugestaoModos.rotulo : null}
