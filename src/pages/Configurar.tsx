@@ -12,6 +12,7 @@ import { Input } from '../components/ui/Input'
 import { CampoHorarioDia } from '../components/CampoHorarioDia'
 import { SeletorMetodos } from '../components/SeletorMetodos'
 import { PassoCozinha } from '../components/PassoCozinha'
+import { ConectarIA } from '../components/ConectarIA'
 import { SeletorModos } from '../components/SeletorModos'
 import { TODOS_OS_MODOS, modosAtivos } from '../lib/atendimento'
 import { urlPublica } from '../lib/urlPublica'
@@ -782,6 +783,7 @@ function TelaFinal({ barraca, onIrParaHub, onCadastrarItens, onAtivarPix, onRevi
   const [tentativa, setTentativa] = useState(0)
   const [erro, setErro] = useState<string | null>(null)
   const [copiado, setCopiado] = useState(false)
+  const [conectandoIA, setConectandoIA] = useState(false)
   const [resumo, setResumo] = useState<{ rotulo: string; valor: string }[]>([])
   const link = urlPublica(`/${barraca.slug}/cardapio`)
 
@@ -814,6 +816,8 @@ function TelaFinal({ barraca, onIrParaHub, onCadastrarItens, onAtivarPix, onRevi
       setCopiado(false)
     }
   }
+
+  if (conectandoIA) return <ConectarIA barraca={barraca} onConcluir={onIrParaHub} />
 
   if (fase === 'preparando') {
     return (
@@ -873,7 +877,8 @@ function TelaFinal({ barraca, onIrParaHub, onCadastrarItens, onAtivarPix, onRevi
           {copiado ? 'Copiado' : 'Copiar link'}
         </Button>
       </Card>
-      <Button size="xl" className="w-full" onClick={onIrParaHub}>Ir para o início</Button>
+      <Button size="xl" className="w-full" onClick={() => setConectandoIA(true)}>Conectar minha IA</Button>
+      <Button variant="outline" size="md" className="w-full" onClick={onIrParaHub}>Ir para o início</Button>
       <Button variant="outline" size="md" className="w-full" onClick={onCadastrarItens}>{comKit ? 'Completar os preços do cardápio' : 'Cadastrar meus itens'}</Button>
       {!barraca.pagamento_online_habilitado && (
         <Button variant="ghost" size="md" className="w-full" onClick={onAtivarPix}>Ativar o Pix online (o dinheiro cai na sua conta)</Button>
