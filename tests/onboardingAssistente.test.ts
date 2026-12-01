@@ -11,7 +11,7 @@ const hook = ler('src/hooks/useOnboardingPendente.ts')
 const app = ler('src/App.tsx')
 
 describe('flag e roteamento', () => {
-  test('Dispatcher só olha o assistente com VITE_ONBOARDING_CONFIG=1', () => {
+  test('Dispatcher só olha o assistente se a flag não for 0', () => {
     assert.match(dispatcher, /onboardingConfigHabilitado\(import\.meta\.env\.VITE_ONBOARDING_CONFIG\)/)
     assert.match(dispatcher, /navigate\('\/configurar', \{ replace: true \}\)/)
   })

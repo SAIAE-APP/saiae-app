@@ -298,9 +298,9 @@ export function mostrarChecklist(porcentagem: number, ocultoAte: string | null |
 }
 
 // ---------------------------------------------------------------- Fase 1 do assistente (PR 4)
-/** Flag de front: sem VITE_ONBOARDING_CONFIG=1 o fluxo atual (SelecionarBarraca) segue intacto. */
+/** Flag de front: ligada por padrão; `VITE_ONBOARDING_CONFIG=0` desliga (chave de emergência) e o fluxo antigo (SelecionarBarraca) volta. */
 export function onboardingConfigHabilitado(valor: unknown): boolean {
-  return valor === '1'
+  return valor !== '0'
 }
 
 /** Ordem dos passos do assistente: o 9 (taxa de entrega) só existe com Entrega ligada. */

@@ -225,9 +225,9 @@ import {
 } from '../src/lib/onboardingConfig.ts'
 
 describe('Fase 1 do assistente', () => {
-  test('flag: só "1" liga', () => {
-    assert.equal(onboardingConfigHabilitado('1'), true)
-    for (const v of [undefined, '', '0', 'true', 1]) assert.equal(onboardingConfigHabilitado(v), false)
+  test('flag: ligada por padrão, só "0" desliga', () => {
+    assert.equal(onboardingConfigHabilitado('0'), false)
+    for (const v of [undefined, '', '1', 'true', 1]) assert.equal(onboardingConfigHabilitado(v), true)
   })
   test('ordem tem os 4 obrigatórios e a tela final; a taxa (9) só com Entrega', () => {
     const sem = ordemDoAssistente(false)

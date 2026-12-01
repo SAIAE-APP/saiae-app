@@ -9,7 +9,7 @@ Spec: `docs/superpowers/specs/2026-10-08-onboarding-configuracao-design.md`. Reg
 2. Edge function: `npm run staging:deploy` (inclui `consultar-externo`, **com** verificação de login).
 3. Conferir o banco: `STAGING_SUPABASE_URL=... STAGING_CHAVE_SERVICO=... STAGING_ANON_KEY=... node tests/onboardingBanco.staging.mjs` (chaves vindas do painel, nunca coladas em chat). Todas as linhas devem sair `OK`.
 4. Testes sem rede: `npm test` verde.
-5. Subir o app em modo staging **com a flag**: em `.env.staging.local`, `VITE_ONBOARDING_CONFIG=1`; depois `npm run dev:staging` (ou `npm run build:staging`). O script aborta se o env apontar para produção.
+5. Subir o app em modo staging (a flag vem ligada por padrão; não deixe `VITE_ONBOARDING_CONFIG=0` em `.env.staging.local`); depois `npm run dev:staging` (ou `npm run build:staging`). O script aborta se o env apontar para produção.
 6. Anote o horário do início do teste e o e-mail de cada conta criada.
 
 Para as perguntas "como estava antes", tenha também uma **barraca antiga** no staging (a de seed, `dono@staging.saiae.invalid`; a senha é impressa uma única vez pelo `npm run staging:seed`).
@@ -54,7 +54,7 @@ Conta nova `onb-3@...`.
 | 3.3 | Abandone nos passos 6 a 8 e volte. | Enquanto os 4 obrigatórios não estiverem completos, sempre retoma no assistente. | ☐ |
 
 ## 3b. Trava: o sistema só abre depois do assistente
-Com `VITE_ONBOARDING_CONFIG=1`. O dono de uma barraca com o assistente por concluir **não consegue usar o sistema** até a tela final. Use uma conta nova (`onb-trava@...`) e um navegador com a barra de endereço à mostra.
+Com a flag ligada (padrão). O dono de uma barraca com o assistente por concluir **não consegue usar o sistema** até a tela final. Use uma conta nova (`onb-trava@...`) e um navegador com a barra de endereço à mostra.
 
 | # | Faça | Esperado | ☐ |
 |---|---|---|---|
@@ -97,7 +97,7 @@ Entre com `dono@staging.saiae.invalid` (a barraca de seed, anterior à migration
 | 5.4 | Numa conta Pro/trial, crie uma 2ª barraca por "Nova barraca" e depois saia e entre de novo. | A barraca antiga continua intocada. A nova não tem o assistente concluído, então o `Dispatcher` deve levá-la ao assistente (a spec previa abrir direto no passo 3 pelo botão "Nova barraca"; hoje o botão ainda usa o formulário antigo). **Anote o que acontecer**, é a dúvida deste item. | ☐ |
 
 ## 6. Flag desligada = fluxo antigo
-Gere o app **sem** `VITE_ONBOARDING_CONFIG` (ou com outro valor que não `1`).
+Gere o app com `VITE_ONBOARDING_CONFIG=0` (a flag vem ligada por padrão; só `0` desliga).
 
 | # | Faça | Esperado | ☐ |
 |---|---|---|---|
