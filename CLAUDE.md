@@ -720,8 +720,14 @@ repetir `versionCode`: subir a cada build. Validar em aparelho Android 7–11 e
   `docs/superpowers/specs/2026-10-08-onboarding-configuracao-design.md`, PRs 1–7;
   roteiro de teste `docs/onboarding-roteiro-e2e.md`). É OUTRA coisa que o carrossel acima: roda
   DEPOIS do login (`/configurar`, `src/pages/Configurar.tsx`), um passo por tela, cada passo salva na hora e
-  retoma de onde parou. **Atrás de `VITE_ONBOARDING_CONFIG=1`** (`onboardingConfigHabilitado`): sem a flag o
-  `Dispatcher` e o Hub ignoram tudo isso e o fluxo antigo (`SelecionarBarraca`) segue intacto. Passos (`PASSOS`
+  retoma de onde parou. **LIGADO POR PADRÃO e obrigatório para conta nova** (2026-12-01; `onboardingConfigHabilitado`): `VITE_ONBOARDING_CONFIG=0`
+  é a chave de emergência que desliga; com ela o `Dispatcher` e o Hub ignoram tudo isso e o fluxo antigo
+  (`SelecionarBarraca`) volta. O passo 8 virou duas telas: 8a "cozinha" (`PassoCozinha`, `OPCOES_COZINHA`, `salvarCozinha`;
+  sem cozinha o pedido vai direto ao Histórico e Cozinha/Chamada somem) e 8b modos de atendimento. Depois da tela final
+  vem "Conecte sua IA" (`ConectarIA`, `src/lib/mcpConector.ts`): cria uma chave do conector MCP (aparece só uma vez, nunca
+  guardada), mostra endereço, exemplos e o passo a passo do ChatGPT/Claude, com "Pular, conecto depois". NÃO validado: aceitação
+  da chave fixa pelo ChatGPT e pelo Claude, o endereço mostrado (é o do Supabase, não `mcp.saiae.com.br/mcp`) e o assistente
+  de ponta a ponta (testar no staging antes de produção; roteiro, seção 11). Passos (`PASSOS`
   em `src/lib/onboardingConfig.ts`): 1 origem e 2 categoria (opcionais, gravam no USUÁRIO em `perfis_usuario`,
   porque ainda não há barraca), 3 nome + link do cardápio (obrigatório; o slug nasce do nome por `gerarSlug`,
   checa `slug_disponivel` ao digitar, recusa reservados e cria a barraca), 4 CNPJ e 5 endereço (opcionais, com

@@ -155,7 +155,31 @@ Só com o app gerado **com as duas flags** (`VITE_ONBOARDING_CONFIG=1` e `VITE_O
 | 10.21 | Com a flag dos kits **desligada**. | O assistente e Ajustes ficam como antes (sem seletor de kit, sem "Usar modelo" novo, sem campo "mínimo"). | ☐ |
 | 10.22 | Sem internet na tela de completar preços. | "Sem internet"; nada é perdido ao voltar. | ☐ |
 
-## 11. Depois do teste
+## 11. Cozinha (passo 8a) e tela "Conecte sua IA" (2026-12-01)
+O assistente agora é obrigatório por padrão (`VITE_ONBOARDING_CONFIG=0` desliga). O passo 8 virou duas telas: 8a "Você tem cozinha?" e 8b modos de atendimento. Depois da tela final vem "Conecte sua IA". Spec: `docs/superpowers/specs/2026-12-01-onboarding-cozinha-ia-design.md`.
+
+| # | Faça | Esperado | ☐ |
+|---|---|---|---|
+| 11.1 | Conta nova, escolha "Tenho cozinha" no 8a. | Segue para os modos (8b). A barraca fica com cozinha ligada: Cozinha e Chamada aparecem no app. | ☐ |
+| 11.2 | Outra conta nova, escolha "Não tenho cozinha". | Pedido sai direto para o Histórico; Cozinha e Chamada somem do app. | ☐ |
+| 11.3 | Conta nova: feche o app entre o 8a e o 8b e abra de novo. | Retoma no 8b (ou no 8a, se não salvou) com a escolha da cozinha preservada, sem perder nada. | ☐ |
+| 11.4 | Conta nova: chegue ao 8a e toque Continuar sem mexer. | "Tenho cozinha" já vem marcada e é salva ao continuar. | ☐ |
+| 11.5 | Com o app gerado com `VITE_ONBOARDING_CONFIG=0`. | Fluxo antigo (nome + link), sem 8a e sem tela da IA. | ☐ |
+| 11.6 | Termine o assistente (tela final) e avance. | Aparece "Conecte sua IA" com o aviso de que nada muda sem aprovação no app e três exemplos de pedido. | ☐ |
+| 11.7 | Toque "Criar minha chave". | Aparecem o endereço do conector e a chave (só desta vez), com "Copiar" em cada, e os passos de ChatGPT e Claude. | ☐ |
+| 11.8 | Toque "Copiar" na chave e cole em um bloco de notas. | A chave colada é a mesma exibida. | ☐ |
+| 11.9 | Toque "Ir para o início". | Cai no Hub. Em Ajustes > Conta > Gestão por IA a conexão "Onboarding" aparece na lista. | ☐ |
+| 11.10 | Em outra conta nova, toque "Pular, conecto depois" sem criar chave. | Cai no Hub; nenhuma conexão criada. | ☐ |
+| 11.11 | Crie 5 conexões em Gestão por IA e então, numa conta, tente criar a chave na tela da IA. | Erro "Limite de 5 conexões ativas. Revogue uma antes." e o botão volta ao normal. | ☐ |
+| 11.12 | Sem internet, toque "Criar minha chave". | Erro "Não foi possível criar a conexão. Tente de novo." e o botão volta a "Criar minha chave" (nunca fica em "Criando..."). | ☐ |
+| 11.13 | Confira o passo a passo do ChatGPT e do Claude na tela contra os aplicativos reais. | Os caminhos de menu descritos batem. Se mudaram, corrigir o texto antes de liberar. | ☐ |
+
+**NÃO validado (conferir antes de liberar):**
+- Que o ChatGPT e o Claude aceitam a chave fixa (Bearer) no conector personalizado. Se um deles não aceitar, o plano B é OAuth (não implementado).
+- Que o endereço do conector mostrado na tela é o do Supabase (`URL_MCP`), e não `https://mcp.saiae.com.br/mcp`. O domínio aponta sempre para produção, então só vale mostrá-lo quando o app for o de produção.
+- O assistente nunca foi percorrido de ponta a ponta e agora é obrigatório para contas novas: testar tudo no staging primeiro, com uma conta de teste, antes de publicar em produção.
+
+## 12. Depois do teste
 1. Apague as contas fictícias criadas (ou rode o re-seed do staging).
 2. Anote o que falhou com a hora e o número do item.
 3. Produção só com ordem do João e fora do horário de uso: migrations → função → app com a flag **desligada** → ligar a flag e testar com uma conta de teste → só então liberar.
