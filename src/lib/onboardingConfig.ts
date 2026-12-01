@@ -407,7 +407,7 @@ export function passoInicialSemBarraca(perfil: { origem: string | null; categori
 export type BarracaParaGuarda = { barraca_id: string; papel: string; slug: string }
 
 /**
- * Trava real do assistente (atrás de VITE_ONBOARDING_CONFIG): o dono de uma barraca com o assistente por concluir só
+ * Trava real do assistente (ligado por padrão; `VITE_ONBOARDING_CONFIG=0` desliga): o dono de uma barraca com o assistente por concluir só
  * usa o sistema depois da tela final. `escopo: 'slug'` guarda qualquer URL /:slug/... daquela barraca; `'lista'` guarda
  * a tela de escolher/criar barraca (conta sem barraca ou com barraca pendente). Funcionário e barraca concluída
  * (inclusive toda barraca antiga) nunca são travados. `pendentesIds` já vem sem erro de leitura (falha = vazio).

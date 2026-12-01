@@ -30,6 +30,11 @@ describe('conectar IA no assistente', () => {
     assert.match(c, /Pular, conecto depois/)
     assert.match(c, /nada muda sem a sua aprovação/)
   })
+  test('ConectarIA trata exceção ao criar a chave e libera o botão', () => {
+    const c = ler('src/components/ConectarIA.tsx')
+    assert.match(c, /catch \{\s*setErro\('Não foi possível criar a conexão\. Tente de novo\.'\)/)
+    assert.match(c, /finally \{\s*setOcupado\(false\)/)
+  })
   test('Configurar.tsx usa ConectarIA', () => {
     assert.match(ler('src/pages/Configurar.tsx'), /ConectarIA/)
   })

@@ -46,10 +46,15 @@ export function ConectarIA({ barraca, onConcluir }: { barraca: Barraca; onConclu
   async function criar() {
     setOcupado(true)
     setErro(null)
-    const r = await criarChaveMcp(barraca.id, 'Onboarding')
-    setOcupado(false)
-    if (r.ok) setToken(r.token)
-    else setErro(r.erro)
+    try {
+      const r = await criarChaveMcp(barraca.id, 'Onboarding')
+      if (r.ok) setToken(r.token)
+      else setErro(r.erro)
+    } catch {
+      setErro('Não foi possível criar a conexão. Tente de novo.')
+    } finally {
+      setOcupado(false)
+    }
   }
 
   return (
