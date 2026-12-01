@@ -1,10 +1,10 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Button } from './ui/Button'
 import { Card } from './ui/Card'
 import { EXEMPLOS_PEDIDO_IA, URL_MCP, copiarTexto, criarChaveMcp } from '../lib/mcpConector'
 import type { Barraca } from '../types/database'
 
-const PASSOS = 'Abra Configurações, vá em Conectores, adicione um conector personalizado e cole o endereço e a chave acima.'
+const PASSOS = 'Em geral: abra Configurações, vá em Conectores, adicione um conector personalizado e cole o endereço e a chave acima. Os passos podem variar conforme a versão do aplicativo.'
 
 function CampoCopiavel({ id, rotulo, valor }: { id: string; rotulo: string; valor: string }) {
   const [copiado, setCopiado] = useState(false)
@@ -43,7 +43,11 @@ export function ConectarIA({ barraca, onConcluir }: { barraca: Barraca; onConclu
   const [ocupado, setOcupado] = useState(false)
   const [erro, setErro] = useState<string | null>(null)
 
+  const criando = useRef(false)
+
   async function criar() {
+    if (criando.current) return
+    criando.current = true
     setOcupado(true)
     setErro(null)
     try {
@@ -53,6 +57,7 @@ export function ConectarIA({ barraca, onConcluir }: { barraca: Barraca; onConclu
     } catch {
       setErro('Não foi possível criar a conexão. Tente de novo.')
     } finally {
+      criando.current = false
       setOcupado(false)
     }
   }
@@ -83,16 +88,16 @@ export function ConectarIA({ barraca, onConcluir }: { barraca: Barraca; onConclu
             <p className="text-sm font-semibold text-mesa-text-primary">Claude</p>
             <p className="mt-1 text-sm text-mesa-text-secondary">{PASSOS}</p>
           </Card>
-          <p className="text-xs text-mesa-text-secondary">Os caminhos mudam de vez em quando nesses aplicativos. Se o seu não aceitar a chave, a conexão pode ser refeita depois em Ajustes &gt; Gestão por IA.</p>
+          <p className="text-xs text-mesa-text-secondary">Alguns aplicativos ainda podem não aceitar esse tipo de chave, e os caminhos mudam de vez em quando. Se o seu não aceitar, você pode tentar de novo depois em Ajustes &gt; Gestão por IA.</p>
           <Button size="xl" className="w-full" onClick={onConcluir}>Ir para o início</Button>
         </>
       ) : (
         <>
           {erro && <p role="alert" className="text-sm font-medium text-mesa-error-500">{erro}</p>}
           <Button size="xl" className="w-full" onClick={criar} disabled={ocupado}>{ocupado ? 'Criando...' : 'Criar minha chave'}</Button>
+          <Button variant="ghost" size="md" className="w-full" onClick={onConcluir}>Pular, conecto depois</Button>
         </>
       )}
-      <Button variant="ghost" size="md" className="w-full" onClick={onConcluir}>Pular, conecto depois</Button>
     </div>
   )
 }

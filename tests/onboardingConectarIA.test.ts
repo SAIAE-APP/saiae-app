@@ -28,12 +28,13 @@ describe('conectar IA no assistente', () => {
   test('ConectarIA tem o pular e o aviso de aprovação', () => {
     const c = ler('src/components/ConectarIA.tsx')
     assert.match(c, /Pular, conecto depois/)
+    assert.equal((c.match(/Pular, conecto depois/g) ?? []).length, 1) // só antes de criar a chave (ramo sem token)
     assert.match(c, /nada muda sem a sua aprovação/)
   })
   test('ConectarIA trata exceção ao criar a chave e libera o botão', () => {
     const c = ler('src/components/ConectarIA.tsx')
     assert.match(c, /catch \{\s*setErro\('Não foi possível criar a conexão\. Tente de novo\.'\)/)
-    assert.match(c, /finally \{\s*setOcupado\(false\)/)
+    assert.match(c, /finally \{\s*criando\.current = false\s*setOcupado\(false\)/)
   })
   test('Configurar.tsx usa ConectarIA', () => {
     assert.match(ler('src/pages/Configurar.tsx'), /ConectarIA/)
