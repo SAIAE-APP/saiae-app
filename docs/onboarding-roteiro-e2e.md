@@ -9,7 +9,7 @@ Spec: `docs/superpowers/specs/2026-10-08-onboarding-configuracao-design.md`. Reg
 2. Edge function: `npm run staging:deploy` (inclui `consultar-externo`, **com** verificação de login).
 3. Conferir o banco: `STAGING_SUPABASE_URL=... STAGING_CHAVE_SERVICO=... STAGING_ANON_KEY=... node tests/onboardingBanco.staging.mjs` (chaves vindas do painel, nunca coladas em chat). Todas as linhas devem sair `OK`.
 4. Testes sem rede: `npm test` verde.
-5. Subir o app em modo staging **com a flag**: em `.env.staging.local`, `VITE_ONBOARDING_CONFIG=1`; depois `npm run dev:staging` (ou `npm run build:staging`). O script aborta se o env apontar para produção.
+5. Subir o app em modo staging (a flag vem ligada por padrão; não deixe `VITE_ONBOARDING_CONFIG=0` em `.env.staging.local`); depois `npm run dev:staging` (ou `npm run build:staging`). O script aborta se o env apontar para produção.
 6. Anote o horário do início do teste e o e-mail de cada conta criada.
 
 Para as perguntas "como estava antes", tenha também uma **barraca antiga** no staging (a de seed, `dono@staging.saiae.invalid`; a senha é impressa uma única vez pelo `npm run staging:seed`).
@@ -54,7 +54,7 @@ Conta nova `onb-3@...`.
 | 3.3 | Abandone nos passos 6 a 8 e volte. | Enquanto os 4 obrigatórios não estiverem completos, sempre retoma no assistente. | ☐ |
 
 ## 3b. Trava: o sistema só abre depois do assistente
-Com `VITE_ONBOARDING_CONFIG=1`. O dono de uma barraca com o assistente por concluir **não consegue usar o sistema** até a tela final. Use uma conta nova (`onb-trava@...`) e um navegador com a barra de endereço à mostra.
+Com a flag ligada (padrão). O dono de uma barraca com o assistente por concluir **não consegue usar o sistema** até a tela final. Use uma conta nova (`onb-trava@...`) e um navegador com a barra de endereço à mostra.
 
 | # | Faça | Esperado | ☐ |
 |---|---|---|---|
@@ -64,7 +64,7 @@ Com `VITE_ONBOARDING_CONFIG=1`. O dono de uma barraca com o assistente por concl
 | 3b.4 | Use o botão **Voltar** do navegador várias vezes. | Nunca chega a uma tela do sistema; fica no assistente (ou sai para o login/site). | ☐ |
 | 3b.5 | Abra a URL `/<seu-slug>/cardapio` (cardápio público). | Abre normalmente: o cardápio público não é travado. | ☐ |
 | 3b.6 | Nos passos obrigatórios (3, 6, 7, 8), procure um jeito de pular. | Não existe "Fazer depois"; o botão fica desabilitado até preencher. Os opcionais (1, 2, 4, 5, 9) têm "Fazer depois". | ☐ |
-| 3b.7 | Pule todos os opcionais e chegue à tela final. | A tela final aparece ("Preparando a cozinha…" e depois "Tudo pronto") e **só então** o sistema é liberado. | ☐ |
+| 3b.7 | Pule todos os opcionais e chegue à tela final. | A tela final aparece ("Preparando seu app…" e depois "Tudo pronto") e **só então** o sistema é liberado. | ☐ |
 | 3b.8 | Na tela "Tudo pronto". | Mostra "O que ficou configurado" com horário, pagamento, atendimento e, se informados, taxa de entrega, endereço, CNPJ e o cardápio de exemplo. Os valores batem com o que você digitou. | ☐ |
 | 3b.9 | Toque "Ir para o início". | Abre o início da barraca com tudo já aplicado (confira em Ajustes: nome/link, horário, pagamento, modos, endereço, CNPJ, taxa). Daí em diante as URLs `/<slug>/...` abrem normais. | ☐ |
 | 3b.10 | Entre com um **funcionário** de uma barraca com o assistente pendente (a equipe cria no banco). | O funcionário usa o sistema normalmente (a trava é só do dono). | ☐ |
@@ -97,7 +97,7 @@ Entre com `dono@staging.saiae.invalid` (a barraca de seed, anterior à migration
 | 5.4 | Numa conta Pro/trial, crie uma 2ª barraca por "Nova barraca" e depois saia e entre de novo. | A barraca antiga continua intocada. A nova não tem o assistente concluído, então o `Dispatcher` deve levá-la ao assistente (a spec previa abrir direto no passo 3 pelo botão "Nova barraca"; hoje o botão ainda usa o formulário antigo). **Anote o que acontecer**, é a dúvida deste item. | ☐ |
 
 ## 6. Flag desligada = fluxo antigo
-Gere o app **sem** `VITE_ONBOARDING_CONFIG` (ou com outro valor que não `1`).
+Gere o app com `VITE_ONBOARDING_CONFIG=0` (a flag vem ligada por padrão; só `0` desliga).
 
 | # | Faça | Esperado | ☐ |
 |---|---|---|---|
@@ -155,7 +155,32 @@ Só com o app gerado **com as duas flags** (`VITE_ONBOARDING_CONFIG=1` e `VITE_O
 | 10.21 | Com a flag dos kits **desligada**. | O assistente e Ajustes ficam como antes (sem seletor de kit, sem "Usar modelo" novo, sem campo "mínimo"). | ☐ |
 | 10.22 | Sem internet na tela de completar preços. | "Sem internet"; nada é perdido ao voltar. | ☐ |
 
-## 11. Depois do teste
+## 11. Cozinha (passo 8a) e tela "Conecte sua IA" (2026-12-01)
+O assistente agora é obrigatório por padrão (`VITE_ONBOARDING_CONFIG=0` desliga). O passo 8 virou duas telas: 8a "Você tem cozinha?" e 8b modos de atendimento. Depois da tela final vem "Conecte sua IA". Spec: `docs/superpowers/specs/2026-12-01-onboarding-cozinha-ia-design.md`.
+
+| # | Faça | Esperado | ☐ |
+|---|---|---|---|
+| 11.1 | Conta nova, escolha "Tenho cozinha" no 8a. | Segue para os modos (8b). A barraca fica com cozinha ligada: Cozinha e Chamada aparecem no app. | ☐ |
+| 11.2 | Outra conta nova, escolha "Não tenho cozinha". | Pedido sai direto para o Histórico; Cozinha e Chamada somem do app. | ☐ |
+| 11.3 | Conta nova: feche o app entre o 8a e o 8b e abra de novo. | Sempre retoma no 8a com a escolha salva já marcada (a resposta "respondida" vive só na memória e a etapa fica em 7), sem perder nada. | ☐ |
+| 11.4 | Conta nova: chegue ao 8a e toque Continuar sem mexer. | "Tenho cozinha" já vem marcada e é salva ao continuar. | ☐ |
+| 11.5 | Com o app gerado com `VITE_ONBOARDING_CONFIG=0`. | Fluxo antigo (nome + link), sem 8a e sem tela da IA. | ☐ |
+| 11.6 | Termine o assistente (tela final) e avance. | Aparece "Conecte sua IA" com o aviso de que nada muda sem aprovação no app e três exemplos de pedido. | ☐ |
+| 11.7 | Toque "Criar minha chave". | Aparecem o endereço do conector e a chave (só desta vez), com "Copiar" em cada, e os passos de ChatGPT e Claude. | ☐ |
+| 11.8 | Toque "Copiar" na chave e cole em um bloco de notas. | A chave colada é a mesma exibida. | ☐ |
+| 11.9 | Toque "Ir para o início". | Cai no Hub. Em Ajustes > Conta > Gestão por IA a conexão "Onboarding" aparece na lista. | ☐ |
+| 11.10 | Em outra conta nova, toque "Pular, conecto depois" sem criar chave. | Cai no Hub; nenhuma conexão criada. | ☐ |
+| 11.11 | Crie 5 conexões em Gestão por IA e então, numa conta, tente criar a chave na tela da IA. | Erro "Limite de 5 conexões ativas. Revogue uma antes." e o botão volta ao normal. | ☐ |
+| 11.12 | Sem internet, toque "Criar minha chave". | Erro "Não foi possível criar a conexão. Tente de novo." e o botão volta a "Criar minha chave" (nunca fica em "Criando..."). | ☐ |
+| 11.13 | Confira o passo a passo do ChatGPT e do Claude na tela contra os aplicativos reais. | Os caminhos de menu descritos batem. Se mudaram, corrigir o texto antes de liberar. | ☐ |
+
+**NÃO validado (conferir antes de liberar):**
+- Que o ChatGPT e o Claude aceitam a chave fixa (Bearer) no conector personalizado. Se um deles não aceitar, o plano B é OAuth (não implementado).
+- Que o endereço do conector mostrado na tela é o do Supabase (`URL_MCP`), e não `https://mcp.saiae.com.br/mcp`. O domínio aponta sempre para produção, então só vale mostrá-lo quando o app for o de produção.
+- O assistente nunca foi percorrido de ponta a ponta e agora é obrigatório para contas novas: testar tudo no staging primeiro, com uma conta de teste, antes de publicar em produção.
+
+## 12. Depois do teste
 1. Apague as contas fictícias criadas (ou rode o re-seed do staging).
 2. Anote o que falhou com a hora e o número do item.
-3. Produção só com ordem do João e fora do horário de uso: migrations → função → app com a flag **desligada** → ligar a flag e testar com uma conta de teste → só então liberar.
+3. Produção só com ordem do João e fora do horário de uso: migrations (inclusive `20261201100000_onboarding_backfill_barracas_antigas.sql`) → função → app. A flag vem LIGADA por padrão: um deploy comum já liga o assistente e o cartão do checklist no Hub de todos os donos; para manter desligado, gere o build com `VITE_ONBOARDING_CONFIG=0`. Teste antes com uma conta de teste.
+4. Antes do deploy, confira no banco: `select count(*) from barracas where onboarding_concluido_em is null and onboarding_etapa = 0;` deve dar 0 depois do backfill.

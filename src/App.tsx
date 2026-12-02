@@ -121,7 +121,7 @@ function App() {
                 }
               />
 
-              {/* Assistente de configuração inicial (atrás da flag VITE_ONBOARDING_CONFIG; sem ela o Dispatcher nunca vem aqui). */}
+              {/* Assistente de configuração inicial (ligado por padrão; `VITE_ONBOARDING_CONFIG=0` desliga e o Dispatcher nunca vem aqui). */}
               <Route
                 path="/configurar"
                 element={

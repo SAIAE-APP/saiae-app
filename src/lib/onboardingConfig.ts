@@ -298,10 +298,16 @@ export function mostrarChecklist(porcentagem: number, ocultoAte: string | null |
 }
 
 // ---------------------------------------------------------------- Fase 1 do assistente (PR 4)
-/** Flag de front: sem VITE_ONBOARDING_CONFIG=1 o fluxo atual (SelecionarBarraca) segue intacto. */
+/** Flag de front: ligada por padrão; `VITE_ONBOARDING_CONFIG=0` desliga (chave de emergência) e o fluxo antigo (SelecionarBarraca) volta. */
 export function onboardingConfigHabilitado(valor: unknown): boolean {
-  return valor === '1'
+  return valor !== '0'
 }
+
+/** Passo 8a: a barraca tem cozinha? Sem cozinha, as telas Cozinha e Chamada somem do app. */
+export const OPCOES_COZINHA = [
+  { valor: true, titulo: 'Tenho cozinha', descricao: 'O pedido passa pela tela Cozinha (A fazer, depois Pronto) e a Chamada chama a senha.' },
+  { valor: false, titulo: 'Não tenho cozinha', descricao: 'O pedido sai direto para o Histórico e as telas Cozinha e Chamada somem do app.' },
+] as const
 
 /** Ordem dos passos do assistente: o 9 (taxa de entrega) só existe com Entrega ligada. */
 export function ordemDoAssistente(entregaAtiva: boolean): number[] {
@@ -401,7 +407,7 @@ export function passoInicialSemBarraca(perfil: { origem: string | null; categori
 export type BarracaParaGuarda = { barraca_id: string; papel: string; slug: string }
 
 /**
- * Trava real do assistente (atrás de VITE_ONBOARDING_CONFIG): o dono de uma barraca com o assistente por concluir só
+ * Trava real do assistente (ligado por padrão; `VITE_ONBOARDING_CONFIG=0` desliga): o dono de uma barraca com o assistente por concluir só
  * usa o sistema depois da tela final. `escopo: 'slug'` guarda qualquer URL /:slug/... daquela barraca; `'lista'` guarda
  * a tela de escolher/criar barraca (conta sem barraca ou com barraca pendente). Funcionário e barraca concluída
  * (inclusive toda barraca antiga) nunca são travados. `pendentesIds` já vem sem erro de leitura (falha = vazio).

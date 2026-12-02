@@ -4,10 +4,11 @@ import { useAuth } from '../hooks/useAuth'
 import { useBarracasDoUsuario } from '../hooks/useBarracasDoUsuario'
 import { useBarracasPendentes } from '../hooks/useBarracasPendentes'
 import { onboardingConfigHabilitado, precisaVoltarAoAssistente } from '../lib/onboardingConfig'
+import { ehAppIOS } from '../lib/plataforma'
 import { assistenteSuspenso, registrarSalto } from '../lib/disjuntorAssistente'
 
 /**
- * Trava real do assistente de configuração (atrás de VITE_ONBOARDING_CONFIG): enquanto o dono não chegar à tela final,
+ * Trava real do assistente de configuração (ligado por padrão; `VITE_ONBOARDING_CONFIG=0` desliga): enquanto o dono não chegar à tela final,
  * qualquer URL da barraca dele (/:slug/...) ou a tela de criar barraca devolve para /configurar. Digitar o endereço,
  * usar o histórico do navegador ou um link salvo não escapa. Não afeta funcionário, barraca concluída (toda barraca
  * antiga) nem login/logout. Deve ficar DENTRO de RotaProtegida (precisa de sessão). Falha de leitura nunca bloqueia.
@@ -19,7 +20,8 @@ export function GuardaAssistente({ escopo, children }: { escopo: 'slug' | 'lista
   const flagLigada = onboardingConfigHabilitado(import.meta.env.VITE_ONBOARDING_CONFIG)
   const pendentes = useBarracasPendentes(usuario, barracas, flagLigada)
 
-  if (!flagLigada) return <>{children}</>
+  // iOS: o assistente cria a barraca, e criar conta de empresa no app é vetado pela Apple (3.1.1).
+  if (!flagLigada || ehAppIOS()) return <>{children}</>
   if (carregando || pendentes === null) {
     return (
       <div className="flex min-h-dvh items-center justify-center bg-mesa-bg-base">

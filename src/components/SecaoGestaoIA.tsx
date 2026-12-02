@@ -5,6 +5,7 @@ import { Badge } from './ui/Badge'
 import { Button } from './ui/Button'
 import { Card } from './ui/Card'
 import { Icone } from './ui/Icone'
+import { URL_MCP, copiarTexto } from '../lib/mcpConector'
 import type { Barraca } from '../types/database'
 
 type Token = { id: string; nome: string; prefixo: string; criado_em: string; ultimo_uso_em: string | null; revogado_em: string | null }
@@ -133,8 +134,6 @@ function descreverProposta(p: Proposta): React.ReactNode {
   )
 }
 
-const URL_MCP = `${String(import.meta.env.VITE_SUPABASE_URL ?? '').replace(/\/$/, '')}/functions/v1/mcp-saiae`
-
 function RotuloSecao({ children }: { children: React.ReactNode }) {
   return (
     <h2 className="mb-3 flex items-center gap-1.5 font-mesa-sans text-xs font-semibold uppercase tracking-wider text-mesa-text-secondary">
@@ -142,15 +141,6 @@ function RotuloSecao({ children }: { children: React.ReactNode }) {
       {children}
     </h2>
   )
-}
-
-async function copiar(texto: string): Promise<boolean> {
-  try {
-    await navigator.clipboard.writeText(texto)
-    return true
-  } catch {
-    return false
-  }
 }
 
 /** "Gestão por IA" (Ajustes › Conta, só dono): conecta o ChatGPT/Claude por um token por barraca. A IA só PROPÕE
@@ -242,7 +232,7 @@ export function SecaoGestaoIA({ barraca }: { barraca: Barraca }) {
   }
 
   async function aoCopiar(chave: string, texto: string) {
-    setCopiado((await copiar(texto)) ? chave : null)
+    setCopiado((await copiarTexto(texto)) ? chave : null)
   }
 
   const ativos = tokens.filter((t) => !t.revogado_em)

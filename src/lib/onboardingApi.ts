@@ -80,6 +80,17 @@ export const salvarModos = (
   modos: string[],
   cobranca?: { comanda_aberta_habilitada: boolean; taxa_servico_habilitada: boolean },
 ) => salvarPasso(barracaId, 8, { modos, ...cobranca })
+/** Passo 8a: grava direto em `barracas` (sem RPC nova); RLS/zero linhas vira erro em frase simples. */
+export async function salvarCozinha(barracaId: string, usaCozinha: boolean): Promise<Resultado> {
+  try {
+    const { data, error } = await supabase.from('barracas').update({ usa_cozinha: usaCozinha }).eq('id', barracaId).select('id')
+    if (error) return { ok: false, erro: mensagemErroOnboarding(error.message) }
+    if (!data || data.length === 0) return { ok: false, erro: mensagemErroOnboarding('') }
+    return { ok: true, dados: undefined }
+  } catch (e) {
+    return { ok: false, erro: mensagemErroOnboarding(e instanceof Error ? e.message : '') }
+  }
+}
 export const salvarCnpj = (barracaId: string, d: { cnpj: string | null; semCnpj: boolean; razaoSocial: string | null }) =>
   salvarPasso(barracaId, 4, { cnpj: d.cnpj, sem_cnpj: d.semCnpj, razao_social: d.razaoSocial })
 export const salvarEndereco = (barracaId: string, e: { cep: string; rua: string; numero: string; complemento: string; bairro: string; cidade: string; uf: string }) =>

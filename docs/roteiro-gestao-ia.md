@@ -14,6 +14,9 @@ Nada abaixo foi validado em banco, Storage ou cliente de IA reais.
 - [ ] Claude: mesmo teste.
 - [ ] A lista de ferramentas aparece e as de escrita pedem aprovação do cliente de IA.
 
+- [ ] Pelo assistente de configuração: conta nova chega em "Conecte sua IA" depois da tela final, cria a chave, copia endereço e chave e a conexão "Onboarding" aparece em Ajustes > Gestão por IA. "Pular, conecto depois" não cria nada. Roteiro completo na seção 11 de `docs/onboarding-roteiro-e2e.md`.
+- [ ] Conferir que o endereço mostrado no assistente é o mesmo da tela de Ajustes (hoje o do Supabase, não `mcp.saiae.com.br/mcp`).
+
 ## 3. Segurança (devem falhar)
 - [ ] Chave revogada: 401.
 - [ ] Mais de 60 chamadas em 1 minuto: 429.
