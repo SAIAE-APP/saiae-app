@@ -725,8 +725,11 @@ repetir `versionCode`: subir a cada build. Validar em aparelho Android 7–11 e
   (`SelecionarBarraca`) volta. O passo 8 virou duas telas: 8a "cozinha" (`PassoCozinha`, `OPCOES_COZINHA`, `salvarCozinha`;
   sem cozinha o pedido vai direto ao Histórico e Cozinha/Chamada somem) e 8b modos de atendimento. Depois da tela final
   vem "Conecte sua IA" (`ConectarIA`, `src/lib/mcpConector.ts`): cria uma chave do conector MCP (aparece só uma vez, nunca
-  guardada), mostra endereço, exemplos e o passo a passo do ChatGPT/Claude, com "Pular, conecto depois". NÃO validado: aceitação
-  da chave fixa pelo ChatGPT e pelo Claude, o endereço mostrado (é o do Supabase, não `mcp.saiae.com.br/mcp`) e o assistente
+  guardada), mostra endereço, exemplos e o passo a passo do ChatGPT/Claude, com "Pular, conecto depois". O endereço mostrado em PRODUÇÃO é `https://mcp.saiae.com.br/mcp` (`URL_MCP`; o domínio repassa para a Edge Function e serve o favicon do Sai aê; fora da produção
+  mostra o do Supabase). MODO DIRETO por chave (2026-12-02, migration `20261202100000`, padrão DESLIGADO, interruptor em Ajustes > Gestão por IA):
+  a IA cria, aprova (em nome do dono que criou a chave) e aplica na mesma chamada, e a confirmação passa a ser da IA no chat; o servidor não
+  impõe essa pergunta (ver spec do MCP). NÃO validado: aceitação
+  da chave fixa pelo ChatGPT e pelo Claude, o modo direto num cliente de IA real e o assistente
   de ponta a ponta (testar no staging antes de produção; roteiro, seção 11). Passos (`PASSOS`
   em `src/lib/onboardingConfig.ts`): 1 origem e 2 categoria (opcionais, gravam no USUÁRIO em `perfis_usuario`,
   porque ainda não há barraca), 3 nome + link do cardápio (obrigatório; o slug nasce do nome por `gerarSlug`,

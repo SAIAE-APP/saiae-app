@@ -31,6 +31,18 @@ describe('conectar IA no assistente', () => {
     assert.equal((c.match(/Pular, conecto depois/g) ?? []).length, 1) // só antes de criar a chave (ramo sem token)
     assert.match(c, /nada muda sem a sua aprovação/)
   })
+  test('o endereço mostrado em produção é o domínio do Sai aê (favicon), e nunca o do Supabase', () => {
+    const m = ler('src/lib/mcpConector.ts')
+    assert.match(m, /REF_PRODUCAO = 'vimjwzumjggrlvlxdejr'/)
+    assert.match(m, /SUPABASE_URL\.includes\(REF_PRODUCAO\) \? 'https:\/\/mcp\.saiae\.com\.br\/mcp'/)
+    assert.match(ler('functions/mcp.ts'), /HOST_MCP = 'mcp\.saiae\.com\.br'/)
+  })
+  test('Ajustes liga o modo direto por conexão, com aviso antes de ligar', () => {
+    const s = ler('src/components/SecaoGestaoIA.tsx')
+    assert.match(s, /rpc\('mcp_token_modo', \{ p_token_id: id, p_direto: ligado \}\)/)
+    assert.match(s, /ligar \? setConfirmandoDireto\(t\.id\) : void mudarModo\(t\.id, false\)/)
+    assert.match(s, /não dá para desfazer/)
+  })
   test('ConectarIA trata exceção ao criar a chave e libera o botão', () => {
     const c = ler('src/components/ConectarIA.tsx')
     assert.match(c, /catch \{\s*setErro\('Não foi possível criar a conexão\. Tente de novo\.'\)/)

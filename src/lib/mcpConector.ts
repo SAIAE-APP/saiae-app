@@ -1,6 +1,13 @@
 // Conector MCP (Gestão por IA): endereço, cópia e criação de chave, compartilhados por Ajustes e pelo assistente.
 
-export const URL_MCP = `${String(import.meta.env?.VITE_SUPABASE_URL ?? '').replace(/\/$/, '')}/functions/v1/mcp-saiae`
+const SUPABASE_URL = String(import.meta.env?.VITE_SUPABASE_URL ?? '').replace(/\/$/, '')
+const REF_PRODUCAO = 'vimjwzumjggrlvlxdejr'
+
+/**
+ * Em produção o endereço é o domínio do Sai aê (functions/mcp.ts repassa para a Edge Function e serve o favicon, que o
+ * ChatGPT e o Claude mostram ao lado do conector). Fora da produção (staging, local) o repasse não vale: usa o do Supabase.
+ */
+export const URL_MCP = SUPABASE_URL.includes(REF_PRODUCAO) ? 'https://mcp.saiae.com.br/mcp' : `${SUPABASE_URL}/functions/v1/mcp-saiae`
 
 export const EXEMPLOS_PEDIDO_IA: readonly string[] = [
   'Aumente o preço do X-Burger para R$ 28',
