@@ -4,7 +4,7 @@ Spec: `docs/superpowers/specs/2026-11-27-mcp-gestao-ia-design.md`. Fazer só no 
 Nada abaixo foi validado em banco, Storage ou cliente de IA reais.
 
 ## 1. Preparação
-1. Aplicar as migrations em ordem: `20261127100000`, `20261127110000`, `20261128100000`, `20261129100000`.
+1. Aplicar as migrations em ordem: `20261127100000`, `20261127110000`, `20261128100000`, `20261129100000`, `20261202100000`.
 2. Publicar a function: `supabase functions deploy mcp-saiae --no-verify-jwt`. Ela exige a `20261129100000` já aplicada.
 3. Publicar o app.
 5. Em Ajustes > Conta > Gestão por IA, criar uma chave (aparece uma vez) e copiar o endereço do conector.
@@ -15,7 +15,8 @@ Nada abaixo foi validado em banco, Storage ou cliente de IA reais.
 - [ ] A lista de ferramentas aparece e as de escrita pedem aprovação do cliente de IA.
 
 - [ ] Pelo assistente de configuração: conta nova chega em "Conecte sua IA" depois da tela final, cria a chave, copia endereço e chave e a conexão "Onboarding" aparece em Ajustes > Gestão por IA. "Pular, conecto depois" não cria nada. Roteiro completo na seção 11 de `docs/onboarding-roteiro-e2e.md`.
-- [ ] Conferir que o endereço mostrado no assistente é o mesmo da tela de Ajustes (hoje o do Supabase, não `mcp.saiae.com.br/mcp`).
+- [ ] Conferir que o endereço mostrado no assistente é o mesmo da tela de Ajustes e é `https://mcp.saiae.com.br/mcp` em produção (no staging aparece o do Supabase, porque o repasse do domínio aponta para a produção).
+- [ ] Ao adicionar o conector com esse endereço, o ChatGPT/Claude mostram o ícone do Sai aê (o favicon vem de `mcp.saiae.com.br/favicon.ico`).
 
 ## 3. Segurança (devem falhar)
 - [ ] Chave revogada: 401.
@@ -34,6 +35,14 @@ Nada abaixo foi validado em banco, Storage ou cliente de IA reais.
 - [ ] `importar_cardapio_de_foto`: foto de cardápio de papel, conferir a prévia, aprovar, repetir (não duplica).
 - [ ] Recusar e deixar vencer (15 min): aplicar responde recusada/expirada.
 - [ ] Histórico "Últimas ações da IA" mostra tudo.
+
+## 4b. Modo direto (por chave)
+- [ ] Chave nova: o interruptor "Aplicar direto, sem aprovar aqui" vem desligado e a IA continua só propondo.
+- [ ] Ligar: o aviso aparece antes; "Cancelar" não liga; "Ligar modo direto" liga e o histórico registra "dono ligou o modo direto".
+- [ ] Com a chave direta, pedir uma mudança de preço: a IA mostra a mudança, espera o "sim" no chat e aplica na mesma chamada, sem nada em "Esperando sua aprovação".
+- [ ] Repetir para esgotado, estoque, cupom (nasce pausado), foto e cardápio por foto. O histórico mostra "aprovada direto (chave em modo direto)".
+- [ ] Desligar: a IA volta a só propor. Revogar a chave: 401.
+- [ ] Outra chave da mesma barraca, desligada, continua exigindo a aprovação no app.
 
 ## 5. Concorrência (manual)
 - [ ] Aplicar a mesma proposta duas vezes ao mesmo tempo: uma aplica, a outra devolve `ja_aplicada`.

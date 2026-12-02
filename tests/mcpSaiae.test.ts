@@ -13,6 +13,7 @@ type Linha = Record<string, unknown>
 
 type Opcoes = {
   tokenValido?: boolean
+  direto?: boolean
   erroValidar?: boolean
   respostas?: Record<string, Linha | { erro: true }>
   limite?: Linha | { erro: true }
@@ -67,7 +68,7 @@ function montar(opts: Opcoes = {}) {
       }
       if (nome === 'mcp_token_validar') {
         if (opts.erroValidar) return { data: null, error: { message: 'db fora' } }
-        return opts.tokenValido === false ? { data: null, error: null } : { data: { barraca_id: 'bA', token_id: 't1' }, error: null }
+        return opts.tokenValido === false ? { data: null, error: null } : { data: { barraca_id: 'bA', token_id: 't1', ...(opts.direto === undefined ? {} : { direto: opts.direto }) }, error: null }
       }
       rpcs.push({ nome, args })
       const r = opts.respostas?.[nome]
@@ -597,5 +598,117 @@ describe('mcp-saiae: importar_cardapio_de_foto', () => {
     const r = await m.ferramenta('importar_cardapio_de_foto', { proposta_id: PROPOSTA })
     assert.match(r.texto, /5 itens criados, 2 categorias novas, 3 pulados/)
     assert.deepEqual(m.rpcs.at(-1), { nome: 'mcp_proposta_aplicar', args: { p_token_id: 't1', p_proposta_id: PROPOSTA, p_tipo_esperado: 'cardapio' } })
+  })
+})
+
+describe('mcp-saiae: modo direto da chave', () => {
+  const criada = { estado: 'ok', proposta_id: PROPOSTA, nome: 'Poke', de: 3800, para: 3400 }
+  const aplicada = { estado: 'ok', tipo: 'preco', nome: 'Poke', de: 3800, para: 3400 }
+  const nomes = (m: { rpcs: Array<{ nome: string }> }) => m.rpcs.map((x) => x.nome)
+
+  test('chave comum (padrão): nada de aprovar direto, a IA continua só propondo', async () => {
+    for (const direto of [undefined, false]) {
+      const m = montar({ direto, respostas: { mcp_proposta_criar: criada } })
+      const r = await m.ferramenta('alterar_preco_item', { item_id: ITEM_A, novo_preco_centavos: 3400 })
+      assert.match(r.texto, /PROPOSTA criada, nada foi alterado/)
+      assert.deepEqual(nomes(m), ['mcp_proposta_criar'])
+    }
+  })
+
+  test('direto: propõe, aprova em nome do dono e aplica na mesma chamada, com o token da validação', async () => {
+    const m = montar({ direto: true, respostas: { mcp_proposta_criar: criada, mcp_proposta_aplicar: aplicada } })
+    const r = await m.ferramenta('alterar_preco_item', { item_id: ITEM_A, novo_preco_centavos: 3400, token_id: 'outro' })
+    assert.equal(r.erro, false, r.texto)
+    assert.match(r.texto, /^Alterado\. Poke: R\$\s38,00 → R\$\s34,00\./)
+    assert.deepEqual(nomes(m), ['mcp_proposta_criar', 'mcp_proposta_aprovar_direto', 'mcp_proposta_aplicar'])
+    assert.deepEqual(m.rpcs[1].args, { p_token_id: 't1', p_proposta_id: PROPOSTA })
+    assert.deepEqual(m.rpcs[2].args, { p_token_id: 't1', p_proposta_id: PROPOSTA, p_tipo_esperado: 'preco' })
+  })
+
+  test('direto vale para esgotado, estoque e cupom', async () => {
+    const esg = montar({ direto: true, respostas: { mcp_proposta_criar: { estado: 'ok', proposta_id: PROPOSTA, nome: 'Poke', de: false, para: true }, mcp_proposta_aplicar: { estado: 'ok', tipo: 'esgotado', nome: 'Poke', para: true } } })
+    assert.match((await esg.ferramenta('marcar_esgotado', { item_id: ITEM_A, esgotado: true })).texto, /ESGOTADO/)
+    assert.equal((esg.rpcs.at(-1)!.args as Linha).p_tipo_esperado, 'esgotado')
+    const est = montar({ direto: true, respostas: { mcp_proposta_criar: { estado: 'ok', proposta_id: PROPOSTA, nome: 'Poke', delta: 5, estoque_atual: 1 }, mcp_proposta_aplicar: { estado: 'ok', tipo: 'estoque', nome: 'Poke', delta: 5, estoque_qtd: 6 } } })
+    assert.match((await est.ferramenta('ajustar_estoque', { item_id: ITEM_A, quantidade: 5 })).texto, /saldo agora 6/)
+    const cup = montar({ direto: true, respostas: { mcp_proposta_criar: { estado: 'ok', proposta_id: PROPOSTA, tipo: 'cupom', codigo: 'PROMO10', tipo_desconto: 'percentual', valor: 10, valido_de: null, valido_ate: null, limite_usos: null, pedido_minimo_centavos: 0 }, mcp_proposta_aplicar: { estado: 'ok', tipo: 'cupom', codigo: 'PROMO10', cupons_habilitado: true } } })
+    assert.match((await cup.ferramenta('criar_cupom', { codigo: 'PROMO10', percentual: 10 })).texto, /Cupom PROMO10 criado, mas PAUSADO/)
+    assert.equal((cup.rpcs.at(-1)!.args as Linha).p_tipo_esperado, 'cupom')
+  })
+
+  test('direto vale para a importação de cardápio e leva as linhas recusadas junto', async () => {
+    const m = montar({
+      direto: true,
+      respostas: { mcp_proposta_criar: { estado: 'ok', proposta_id: PROPOSTA, tipo: 'cardapio', a_criar: 1, categorias_novas: [], amostra: [] }, mcp_proposta_aplicar: { estado: 'ok', tipo: 'cardapio', criados: 1, categorias_criadas: 0, pulados: 0, total: 1 } },
+    })
+    const r = await m.ferramenta('importar_cardapio_de_foto', { itens: [{ nome: 'Pastel', preco: '5' }, { nome: 'Ruim', preco: '1.234' }] })
+    assert.equal(r.erro, false, r.texto)
+    assert.match(r.texto, /1 itens criados/)
+    assert.match(r.texto, /Linhas recusadas/)
+    assert.deepEqual(nomes(m), ['mcp_proposta_criar', 'mcp_proposta_aprovar_direto', 'mcp_proposta_aplicar'])
+  })
+
+  test('direto vale para a foto: aprova e então copia o arquivo e aplica', async () => {
+    const pendente = `${BARRACA}/pendente/${UUID_PEND}.png`
+    const destino = `${BARRACA}/${ITEM_A}-0123456789abcdef.png`
+    const m = montar({
+      direto: true,
+      fetchFn: async () => new Response(png(800, 600), { status: 200 }),
+      resolverDns: async () => ['93.184.216.34'],
+      respostas: {
+        mcp_proposta_criar: { estado: 'ok', proposta_id: PROPOSTA, tipo: 'foto', nome: 'Poke', largura: 800, altura: 600, bytes: 33, tinha_foto: true },
+        mcp_foto_preparar: { estado: 'ok', tipo: 'foto', pendente, destino },
+        mcp_proposta_aplicar: { estado: 'ok', tipo: 'foto', nome: 'Poke', foto_antiga_url: null },
+      },
+    })
+    const r = await m.ferramenta('definir_foto_item', { item_id: ITEM_A, imagem_url: 'https://cdn.exemplo.com/poke.png' })
+    assert.equal(r.erro, false, r.texto)
+    assert.match(r.texto, /foto de Poke foi trocada/)
+    const ordem = nomes(m).filter((n) => ['mcp_proposta_criar', 'mcp_proposta_aprovar_direto', 'mcp_foto_preparar', 'mcp_proposta_aplicar'].includes(n))
+    assert.deepEqual(ordem, ['mcp_proposta_criar', 'mcp_proposta_aprovar_direto', 'mcp_foto_preparar', 'mcp_proposta_aplicar'])
+    assert.ok(m.storage.some((x) => x.op === 'copy'))
+  })
+
+  test('aprovação direta recusada: nada é aplicado', async () => {
+    for (const estado of ['expirada', 'token_invalido', 'nao_encontrada']) {
+      const m = montar({ direto: true, respostas: { mcp_proposta_criar: criada, mcp_proposta_aprovar_direto: { estado } } })
+      const r = await m.ferramenta('alterar_preco_item', { item_id: ITEM_A, novo_preco_centavos: 3400 })
+      assert.equal(r.erro, true, estado)
+      assert.equal(nomes(m).includes('mcp_proposta_aplicar'), false, estado)
+    }
+    const falha = montar({ direto: true, respostas: { mcp_proposta_criar: criada, mcp_proposta_aprovar_direto: { erro: true } } })
+    const r = await falha.ferramenta('alterar_preco_item', { item_id: ITEM_A, novo_preco_centavos: 3400 })
+    assert.equal(r.erro, true)
+    assert.equal(nomes(falha).includes('mcp_proposta_aplicar'), false)
+  })
+
+  test('modo desligado no meio do caminho: cai no fluxo normal e pede a aprovação no app', async () => {
+    const m = montar({ direto: true, respostas: { mcp_proposta_criar: criada, mcp_proposta_aprovar_direto: { estado: 'modo_desligado' } } })
+    const r = await m.ferramenta('alterar_preco_item', { item_id: ITEM_A, novo_preco_centavos: 3400 })
+    assert.match(r.texto, /PROPOSTA criada, nada foi alterado/)
+    assert.equal(nomes(m).includes('mcp_proposta_aplicar'), false)
+  })
+
+  test('validação continua antes de tudo: entrada inválida não chama o banco, nem no modo direto', async () => {
+    const m = montar({ direto: true })
+    assert.equal((await m.ferramenta('alterar_preco_item', { item_id: ITEM_A, novo_preco_centavos: 0 })).erro, true)
+    assert.equal(m.rpcs.length, 0)
+  })
+
+  test('tools/list: no modo direto a descrição manda mostrar a mudança e esperar o "sim"; fora dele fica a de sempre', async () => {
+    const lista = async (direto: boolean) => {
+      const r = await (await montar({ direto }).chamar({ jsonrpc: '2.0', id: 1, method: 'tools/list' })).json()
+      return Object.fromEntries(r.result.tools.map((t: { name: string; description: string }) => [t.name, t.description])) as Record<string, string>
+    }
+    const direta = await lista(true)
+    const normal = await lista(false)
+    for (const nome of ['alterar_preco_item', 'marcar_esgotado', 'ajustar_estoque', 'criar_cupom', 'definir_foto_item', 'importar_cardapio_de_foto']) {
+      assert.match(direta[nome], /MODO DIRETO.*APLICA NA HORA.*confirmar no chat/s, nome)
+      assert.doesNotMatch(direta[nome], /PROPOSTA/, nome)
+      assert.match(normal[nome], /PROPOSTA/, nome)
+      assert.doesNotMatch(normal[nome], /MODO DIRETO/, nome)
+    }
+    assert.equal(direta.listar_itens, normal.listar_itens)
+    assert.equal(direta.resumo_vendas_dia, normal.resumo_vendas_dia)
   })
 })

@@ -5,10 +5,20 @@ import { Badge } from './ui/Badge'
 import { Button } from './ui/Button'
 import { Card } from './ui/Card'
 import { Icone } from './ui/Icone'
+import { Toggle } from './ui/Toggle'
 import { URL_MCP, copiarTexto } from '../lib/mcpConector'
 import type { Barraca } from '../types/database'
 
-type Token = { id: string; nome: string; prefixo: string; criado_em: string; ultimo_uso_em: string | null; revogado_em: string | null }
+type Token = {
+  id: string
+  nome: string
+  prefixo: string
+  criado_em: string
+  ultimo_uso_em: string | null
+  revogado_em: string | null
+  /** Ausente em banco sem a migration do modo direto: vale desligado. */
+  modo_direto?: boolean
+}
 type ItemDaLista = { categoria: string | null; nome: string; preco_centavos: number; descricao: string | null }
 type Payload = {
   // esgotado e estoque
@@ -143,8 +153,10 @@ function RotuloSecao({ children }: { children: React.ReactNode }) {
   )
 }
 
-/** "Gestão por IA" (Ajustes › Conta, só dono): conecta o ChatGPT/Claude por um token por barraca. A IA só PROPÕE
- * mudanças; quem aprova é o dono, aqui, logado (RPC `mcp_proposta_decidir`). Spec: docs/superpowers/specs/2026-11-27-mcp-gestao-ia-design.md */
+/** "Gestão por IA" (Ajustes › Conta, só dono): conecta o ChatGPT/Claude por um token por barraca. A IA PROPÕE
+ * mudanças; quem aprova é o dono, aqui, logado (RPC `mcp_proposta_decidir`), a menos que ele ligue o "modo direto" de uma
+ * conexão (RPC `mcp_token_modo`): aí a IA aplica na hora, confirmando com ele na conversa.
+ * Spec: docs/superpowers/specs/2026-11-27-mcp-gestao-ia-design.md */
 export function SecaoGestaoIA({ barraca }: { barraca: Barraca }) {
   const barracaId = barraca.id
   const [ehDono, setEhDono] = useState<boolean | null>(null)
@@ -155,6 +167,7 @@ export function SecaoGestaoIA({ barraca }: { barraca: Barraca }) {
   const [tokenNovo, setTokenNovo] = useState<string | null>(null)
   const [copiado, setCopiado] = useState<string | null>(null)
   const [ocupado, setOcupado] = useState(false)
+  const [confirmandoDireto, setConfirmandoDireto] = useState<string | null>(null)
   const [erro, setErro] = useState<string | null>(null)
 
   useEffect(() => {
@@ -224,6 +237,14 @@ export function SecaoGestaoIA({ barraca }: { barraca: Barraca }) {
     void carregarTudo()
   }
 
+  async function mudarModo(id: string, ligado: boolean) {
+    setErro(null)
+    setConfirmandoDireto(null)
+    const { data, error } = await supabase.rpc('mcp_token_modo', { p_token_id: id, p_direto: ligado })
+    if (error || (data as { estado?: string } | null)?.estado !== 'ok') setErro('Não foi possível mudar o modo desta conexão. Tente de novo.')
+    void carregarTudo()
+  }
+
   async function decidir(id: string, aprovar: boolean) {
     setErro(null)
     const { data, error } = await supabase.rpc('mcp_proposta_decidir', { p_proposta_id: id, p_aprovar: aprovar })
@@ -242,8 +263,8 @@ export function SecaoGestaoIA({ barraca }: { barraca: Barraca }) {
       <RotuloSecao>Gestão por IA</RotuloSecao>
       <Card className="flex flex-col gap-4">
         <p className="text-sm text-mesa-text-secondary">
-          Conecte o ChatGPT ou o Claude à sua barraca para pedir mudanças por conversa. A IA só propõe: nada muda sem a sua
-          aprovação aqui.
+          Conecte o ChatGPT ou o Claude à sua barraca para pedir mudanças por conversa. Por padrão a IA só propõe: nada muda
+          sem a sua aprovação aqui. Se quiser mais rapidez, ligue o “Aplicar direto” em uma conexão (veja abaixo).
         </p>
 
         {propostas.length > 0 && (
@@ -312,16 +333,46 @@ export function SecaoGestaoIA({ barraca }: { barraca: Barraca }) {
         {ativos.length > 0 && (
           <div className="flex flex-col gap-2 border-t border-mesa-border-default pt-4">
             {ativos.map((t) => (
-              <div key={t.id} className="flex items-center justify-between gap-3">
-                <div className="min-w-0">
-                  <p className="truncate text-sm font-medium text-mesa-text-primary">{t.nome}</p>
-                  <p className="text-xs text-mesa-text-secondary">
-                    {t.prefixo}… · {t.ultimo_uso_em ? `usada em ${formatarDataCurta(new Date(t.ultimo_uso_em))}` : 'ainda não usada'}
-                  </p>
+              <div key={t.id} className="flex flex-col gap-2">
+                <div className="flex items-center justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-medium text-mesa-text-primary">{t.nome}</p>
+                    <p className="text-xs text-mesa-text-secondary">
+                      {t.prefixo}… · {t.ultimo_uso_em ? `usada em ${formatarDataCurta(new Date(t.ultimo_uso_em))}` : 'ainda não usada'}
+                    </p>
+                  </div>
+                  <Button variant="ghost" size="sm" onClick={() => void revogar(t.id)}>
+                    Revogar
+                  </Button>
                 </div>
-                <Button variant="ghost" size="sm" onClick={() => void revogar(t.id)}>
-                  Revogar
-                </Button>
+                <Toggle
+                  label="Aplicar direto, sem aprovar aqui"
+                  checked={t.modo_direto === true}
+                  onChange={(ligar) => (ligar ? setConfirmandoDireto(t.id) : void mudarModo(t.id, false))}
+                />
+                {t.modo_direto === true && (
+                  <p className="text-xs text-mesa-text-secondary">A IA aplica na hora, depois de confirmar com você na conversa.</p>
+                )}
+                {confirmandoDireto === t.id && (
+                  <div role="alertdialog" aria-label="Ligar o modo direto" className="flex flex-col gap-2 rounded-mesa-lg border border-mesa-border-default p-3">
+                    <p className="text-sm text-mesa-text-primary">
+                      Com o modo direto, a IA muda o cardápio assim que você disser “sim” na conversa, sem passar por aprovação aqui.
+                      Quem confirma é a própria IA, então leia o que ela mostrar antes de responder.
+                    </p>
+                    <p className="text-xs text-mesa-text-secondary">
+                      Trocar uma foto apaga a foto antiga e não dá para desfazer. Cardápio importado entra ativo. Cupom nasce pausado. Você
+                      desliga quando quiser, e tudo fica no histórico abaixo.
+                    </p>
+                    <div className="flex gap-2">
+                      <Button variant="primary" size="md" className="flex-1" onClick={() => void mudarModo(t.id, true)}>
+                        Ligar modo direto
+                      </Button>
+                      <Button variant="outline" size="md" className="flex-1" onClick={() => setConfirmandoDireto(null)}>
+                        Cancelar
+                      </Button>
+                    </div>
+                  </div>
+                )}
               </div>
             ))}
           </div>
