@@ -63,7 +63,7 @@ before(async () => {
       esgotado boolean not null default false);
     create table public.pedidos (
       id uuid primary key default gen_random_uuid(), barraca_id uuid not null, status text not null default 'a_fazer',
-      criado_em timestamptz not null default now(), taxa_entrega_centavos integer default 0, desconto_cupom_centavos integer default 0);
+      criado_em timestamptz not null default now(), metodo_pagamento text, taxa_entrega_centavos integer default 0, desconto_cupom_centavos integer default 0);
     create table public.itens_do_pedido (
       id uuid primary key default gen_random_uuid(), pedido_id uuid, barraca_id uuid, item_id uuid, nome text,
       quantidade integer not null default 1, preco_centavos_unitario integer not null default 0, removido boolean not null default false);
@@ -75,6 +75,7 @@ before(async () => {
   await db.exec(sql('20261127100000_mcp_gestao.sql'))
   await db.exec(sql('20261127110000_mcp_aprovacao.sql'))
   await db.exec(sql('20261128100000_mcp_propostas_tipos.sql'))
+  await db.exec(sql('20261206110000_mcp_resumo_vendas_periodo.sql'))
   await db.exec(`
     insert into public.itens (id, barraca_id, nome, preco_centavos, preco_aberto, esgotado) values
       ('${POKE}', '${BARRACA}', 'Poke', 3800, false, false),
@@ -304,6 +305,52 @@ describe('mcp_resumo_vendas', () => {
     for (const papel of ['anon', 'authenticated']) {
       await db.exec(`reset role; set role ${papel}`)
       await assert.rejects(db.query(`select public.mcp_resumo_vendas('${TOKEN}', null)`), /permission denied/)
+      await db.exec('reset role')
+    }
+  })
+})
+
+describe('mcp_resumo_vendas_periodo', () => {
+  const periodo = (ini: string | null, fim: string | null) =>
+    rpc('service_role', null, `public.mcp_resumo_vendas_periodo('${TOKEN}', ${ini ? `'${ini}'::date` : 'null'}, ${fim ? `'${fim}'::date` : 'null'})`)
+
+  test('soma o período por dia e por método; cancelado e item removido fora; outra barraca fora', async () => {
+    await db.exec(`delete from public.itens_do_pedido; delete from public.pedidos`)
+    const dia = (await db.query<{ d: string }>(`select ((now() at time zone 'America/Sao_Paulo')::date - 5)::text as d`)).rows[0].d
+    const ins = async (barraca: string, status: string, off: number, metodo: string | null, itens: Array<[string, number, number, boolean?]>) => {
+      const id = (await db.query<{ id: string }>(
+        `insert into public.pedidos (barraca_id, status, metodo_pagamento, criado_em, taxa_entrega_centavos, desconto_cupom_centavos)
+         values ('${barraca}', '${status}', ${metodo ? `'${metodo}'` : 'null'}, ((('${dia}'::date + ${off})::timestamp + interval '12:00') at time zone 'America/Sao_Paulo'), 100, 50) returning id`)).rows[0].id
+      for (const [nome, qtd, preco, rem] of itens) {
+        await db.query(`insert into public.itens_do_pedido (pedido_id, barraca_id, nome, quantidade, preco_centavos_unitario, removido) values ('${id}', '${barraca}', '${nome}', ${qtd}, ${preco}, ${rem === true})`)
+      }
+    }
+    await ins(BARRACA, 'pronto', 0, 'pix', [['Poke', 2, 3800], ['Suco', 1, 800, true]])
+    await ins(BARRACA, 'pronto', 1, 'dinheiro', [['Poke', 1, 3800]])
+    await ins(BARRACA, 'pronto', 1, null, [['Sushi', 3, 1000]])
+    await ins(BARRACA, 'cancelado', 1, 'pix', [['Poke', 9, 3800]])
+    await ins(BARRACA_2, 'pronto', 1, 'pix', [['Alheio', 5, 1000]])
+    const r = await periodo(dia, null)
+    assert.equal(r.estado, 'ok', JSON.stringify(r))
+    assert.equal(r.pedidos, 3)
+    assert.equal(r.itens_centavos, 7600 + 3800 + 3000)
+    assert.equal(r.taxa_entrega_centavos, 300)
+    assert.equal(r.desconto_cupom_centavos, 150)
+    assert.equal((r.por_dia as unknown[]).length, 2)
+    assert.deepEqual((r.por_metodo_pagamento as Array<{ metodo: string }>).map((m) => m.metodo), ['pix', 'dinheiro', 'sem_metodo'])
+    assert.deepEqual((r.mais_vendidos as Array<{ nome: string }>)[0], { nome: 'Poke', quantidade: 3 })
+    // sem datas: mês corrente, sem erro
+    assert.equal((await periodo(null, null)).estado, 'ok')
+  })
+
+  test('período futuro, invertido ou longo demais é recusado; token revogado e anon não leem', async () => {
+    assert.equal((await periodo('2099-01-01', null)).estado, 'periodo_invalido')
+    assert.equal((await periodo('2026-01-02', '2026-01-01')).estado, 'periodo_invalido')
+    assert.equal((await periodo('2000-01-01', '2020-01-01')).estado, 'periodo_invalido')
+    assert.equal((await rpc('service_role', null, `public.mcp_resumo_vendas_periodo('${TOKEN_REVOGADO}', null, null)`)).estado, 'token_invalido')
+    for (const papel of ['anon', 'authenticated']) {
+      await db.exec(`reset role; set role ${papel}`)
+      await assert.rejects(db.query(`select public.mcp_resumo_vendas_periodo('${TOKEN}', null, null)`), /permission denied/)
       await db.exec('reset role')
     }
   })
