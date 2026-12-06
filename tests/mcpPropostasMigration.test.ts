@@ -60,10 +60,14 @@ before(async () => {
     create table public.itens (
       id uuid primary key, barraca_id uuid not null references public.barracas(id), nome text not null,
       preco_centavos integer not null default 0, preco_aberto boolean not null default false,
-      esgotado boolean not null default false);
+      esgotado boolean not null default false, categoria_id uuid);
+    create table public.categorias (id uuid primary key, barraca_id uuid, nome text not null);
     create table public.pedidos (
       id uuid primary key default gen_random_uuid(), barraca_id uuid not null, status text not null default 'a_fazer',
-      criado_em timestamptz not null default now(), metodo_pagamento text, taxa_entrega_centavos integer default 0, desconto_cupom_centavos integer default 0);
+      criado_em timestamptz not null default now(), metodo_pagamento text, taxa_entrega_centavos integer default 0, desconto_cupom_centavos integer default 0,
+      senha integer, mesa text, viagem boolean not null default false, tipo_atendimento text,
+      pronto_em timestamptz, saiu_entrega_em timestamptz, entregue_em timestamptz,
+      cliente_nome text, cliente_telefone text, entrega_nome text, entrega_telefone text, entrega_bairro text);
     create table public.itens_do_pedido (
       id uuid primary key default gen_random_uuid(), pedido_id uuid, barraca_id uuid, item_id uuid, nome_item text,
       quantidade integer not null default 1, preco_centavos_unitario integer not null default 0, removido boolean not null default false);
@@ -77,6 +81,7 @@ before(async () => {
   await db.exec(sql('20261128100000_mcp_propostas_tipos.sql'))
   await db.exec(sql('20261206110000_mcp_resumo_vendas_periodo.sql'))
   await db.exec(sql('20261206120000_mcp_resumo_vendas_nome_item.sql'))
+  await db.exec(sql('20261206140000_mcp_relatorios_operacionais.sql'))
   await db.exec(`
     insert into public.itens (id, barraca_id, nome, preco_centavos, preco_aberto, esgotado) values
       ('${POKE}', '${BARRACA}', 'Poke', 3800, false, false),
@@ -352,6 +357,91 @@ describe('mcp_resumo_vendas_periodo', () => {
     for (const papel of ['anon', 'authenticated']) {
       await db.exec(`reset role; set role ${papel}`)
       await assert.rejects(db.query(`select public.mcp_resumo_vendas_periodo('${TOKEN}', null, null)`), /permission denied/)
+      await db.exec('reset role')
+    }
+  })
+})
+
+describe('mcp relatórios operacionais', () => {
+  const CAT_PF = 'c1000000-0000-4000-8000-000000000001'
+  const q = (chamada: string) => rpc('service_role', null, chamada)
+  let dia = ''
+
+  before(async () => {
+    await db.exec('delete from public.itens_do_pedido; delete from public.pedidos')
+    dia = (await db.query<{ d: string }>(`select ((now() at time zone 'America/Sao_Paulo')::date - 3)::text as d`)).rows[0].d
+    await db.exec(`insert into public.categorias values ('${CAT_PF}', '${BARRACA}', 'PF'); update public.itens set categoria_id = '${CAT_PF}' where id = '${POKE}'`)
+    const ped = async (cols: string, vals: string, itens: Array<[string, string | null, number, number]>) => {
+      const id = (await db.query<{ id: string }>(`insert into public.pedidos (barraca_id, ${cols}) values ('${BARRACA}', ${vals}) returning id`)).rows[0].id
+      for (const [nome, item, qtd, preco] of itens) {
+        await db.query(`insert into public.itens_do_pedido (pedido_id, barraca_id, item_id, nome_item, quantidade, preco_centavos_unitario) values ('${id}', '${BARRACA}', ${item ? `'${item}'` : 'null'}, '${nome}', ${qtd}, ${preco})`)
+      }
+    }
+    const h = (hora: string) => `(('${dia}'::date + interval '${hora}') at time zone 'America/Sao_Paulo')`
+    // entrega 12h: cliente novo (tel 111), com horários e bairro
+    await ped('criado_em, status, senha, tipo_atendimento, metodo_pagamento, taxa_entrega_centavos, desconto_cupom_centavos, entrega_telefone, entrega_bairro, pronto_em, saiu_entrega_em, entregue_em',
+      `${h('12:00')}, 'entregue', 1, 'entrega', 'pix', 500, 200, '111', 'Centro', ${h('12:20')}, ${h('12:30')}, ${h('12:50')}`, [['Poke', POKE, 2, 3800]])
+    // retirada 12h30, mesmo cliente 111 de novo no período: continua NOVO
+    await ped('criado_em, status, senha, viagem, metodo_pagamento, cliente_telefone', `${h('12:30')}, 'pronto', 2, true, 'dinheiro', '111'`, [['Sushi', SUSHI, 1, 5000]])
+    // balcão 19h sem telefone
+    await ped('criado_em, status, senha, metodo_pagamento', `${h('19:00')}, 'pronto', 3, 'debito'`, [['Sushi', SUSHI, 2, 5000]])
+    // cancelado: só aparece na listagem
+    await ped('criado_em, status, senha', `${h('13:00')}, 'cancelado', 4`, [['Poke', POKE, 9, 3800]])
+    // cliente 222 comprou antes do período (recorrente) e volta no período
+    await ped('criado_em, status, senha, cliente_telefone', `${h('11:00')} - interval '10 days', 'entregue', 5, '222'`, [['Sushi', SUSHI, 1, 5000]])
+    await ped('criado_em, status, senha, mesa, cliente_telefone', `${h('20:00')}, 'pronto', 6, '7', '222'`, [['Sushi', SUSHI, 1, 5000]])
+  })
+
+  test('listar_pedidos: horários, canal derivado, itens com categoria, total; cancelado incluído; filtro e página', async () => {
+    const r = await q(`public.mcp_listar_pedidos('${TOKEN}', '${dia}'::date, null)`)
+    assert.equal(r.estado, 'ok', JSON.stringify(r))
+    assert.equal(r.total_pedidos, 5)
+    const ps = r.pedidos as Array<Record<string, unknown>>
+    const ent = ps.find((p) => p.senha === 1)!
+    assert.equal(ent.canal, 'entrega')
+    assert.equal(ent.itens_centavos, 7600)
+    assert.equal(ent.total_centavos, 7600 - 200 + 500)
+    assert.ok(ent.pronto_em && ent.saiu_entrega_em && ent.entregue_em)
+    assert.equal((ent.itens as Array<{ categoria: string }>)[0].categoria, 'PF')
+    assert.equal(ps.find((p) => p.senha === 2)!.canal, 'retirada')
+    assert.equal(ps.find((p) => p.senha === 3)!.canal, 'balcao')
+    assert.equal(ps.find((p) => p.senha === 6)!.canal, 'mesa')
+    assert.equal(ps.find((p) => p.senha === 4)!.status, 'cancelado')
+    const so = await q(`public.mcp_listar_pedidos('${TOKEN}', '${dia}'::date, null, 'entrega')`)
+    assert.equal(so.total_pedidos, 1)
+    const pag = await q(`public.mcp_listar_pedidos('${TOKEN}', '${dia}'::date, null, null, 2, 4)`)
+    assert.equal((pag.pedidos as unknown[]).length, 1)
+    assert.equal((await q(`public.mcp_listar_pedidos('${TOKEN}', null, null, 'pf')`)).estado, 'canal_invalido')
+    assert.equal((await q(`public.mcp_listar_pedidos('${TOKEN}', '2020-01-01'::date, null)`)).estado, 'periodo_invalido')
+  })
+
+  test('relatorio_operacional: canal, categoria, hora, bairro e clientes novos x recorrentes', async () => {
+    const r = await q(`public.mcp_relatorio_operacional('${TOKEN}', '${dia}'::date, null)`)
+    assert.equal(r.estado, 'ok', JSON.stringify(r))
+    const canais = Object.fromEntries((r.por_canal as Array<{ canal: string; pedidos: number }>).map((c) => [c.canal, c.pedidos]))
+    assert.deepEqual(canais, { entrega: 1, retirada: 1, balcao: 1, mesa: 1 })
+    const cat = (r.por_categoria as Array<{ categoria: string; quantidade: number }>).find((c) => c.categoria === 'PF')!
+    assert.equal(cat.quantidade, 2)
+    assert.deepEqual((r.por_hora as Array<{ hora: number }>).map((h) => h.hora), [12, 19, 20])
+    assert.deepEqual(r.por_bairro_entrega, [{ bairro: 'Centro', pedidos: 1, itens_centavos: 7600, taxa_entrega_centavos: 500 }])
+    assert.deepEqual(r.clientes, { novos: 1, recorrentes: 1, pedidos_sem_telefone: 1 })
+  })
+
+  test('vendas_produtos_dia: quantidade por dia, filtro por categoria, limite de 62 dias', async () => {
+    const todos = await q(`public.mcp_vendas_produtos_dia('${TOKEN}', '${dia}'::date, null)`)
+    assert.equal(todos.estado, 'ok', JSON.stringify(todos))
+    const sushi = (todos.linhas as Array<{ produto: string; quantidade: number }>).find((l) => l.produto === 'Sushi')!
+    assert.equal(sushi.quantidade, 4)
+    const pf = await q(`public.mcp_vendas_produtos_dia('${TOKEN}', '${dia}'::date, null, 'pf')`)
+    assert.deepEqual((pf.linhas as Array<{ produto: string; quantidade: number }>).map((l) => [l.produto, l.quantidade]), [['Poke', 2]])
+    assert.equal((await q(`public.mcp_vendas_produtos_dia('${TOKEN}', '2020-01-01'::date, '2020-06-01'::date)`)).estado, 'periodo_invalido')
+  })
+
+  test('token revogado e papéis anon/authenticated não leem', async () => {
+    assert.equal((await q(`public.mcp_relatorio_operacional('${TOKEN_REVOGADO}', null, null)`)).estado, 'token_invalido')
+    for (const papel of ['anon', 'authenticated']) {
+      await db.exec(`reset role; set role ${papel}`)
+      await assert.rejects(db.query(`select public.mcp_listar_pedidos('${TOKEN}', null, null)`), /permission denied/)
       await db.exec('reset role')
     }
   })

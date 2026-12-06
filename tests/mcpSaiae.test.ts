@@ -283,6 +283,22 @@ describe('mcp-saiae', () => {
     assert.equal((await fora.ferramenta('resumo_vendas_periodo', { inicio: '2020-01-01' })).erro, true)
   })
 
+  test('relatórios operacionais: só leitura, parâmetros repassados e validados', async () => {
+    const { ferramenta, rpcs, escritas } = montar({ respostas: { mcp_listar_pedidos: { estado: 'ok', pedidos: [] }, mcp_vendas_produtos_dia: { estado: 'ok', linhas: [] }, mcp_relatorio_operacional: { estado: 'ok', por_canal: [] } } })
+    await ferramenta('listar_pedidos', { inicio: '2026-12-01', canal: 'entrega', limite: 20, deslocamento: 40 })
+    assert.deepEqual(rpcs.at(-1), { nome: 'mcp_listar_pedidos', args: { p_token_id: 't1', p_inicio: '2026-12-01', p_fim: null, p_canal: 'entrega', p_limite: 20, p_deslocamento: 40 } })
+    await ferramenta('vendas_produtos_dia', { categoria: 'PF' })
+    assert.deepEqual(rpcs.at(-1), { nome: 'mcp_vendas_produtos_dia', args: { p_token_id: 't1', p_inicio: null, p_fim: null, p_categoria: 'PF' } })
+    await ferramenta('relatorio_operacional', {})
+    assert.deepEqual(rpcs.at(-1), { nome: 'mcp_relatorio_operacional', args: { p_token_id: 't1', p_inicio: null, p_fim: null } })
+    assert.deepEqual(escritas, [])
+    const inv = montar()
+    assert.equal((await inv.ferramenta('listar_pedidos', { inicio: '2026-02-31' })).erro, true)
+    assert.equal(inv.rpcs.length, 0)
+    const ruim = montar({ respostas: { mcp_listar_pedidos: { estado: 'canal_invalido' } } })
+    assert.equal((await ruim.ferramenta('listar_pedidos', { canal: 'pf' })).erro, true)
+  })
+
   test('ferramenta desconhecida: erro JSON-RPC', async () => {
     const r = await montar().ferramenta('apagar_tudo', {})
     assert.equal((r as { rpc?: { code: number } }).rpc?.code, -32602)
