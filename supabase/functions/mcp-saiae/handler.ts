@@ -171,6 +171,19 @@ const FERRAMENTAS = [
       },
     },
   },
+  {
+    name: 'resumo_vendas_periodo',
+    annotations: { readOnlyHint: true },
+    description:
+      'Relatório de vendas de um PERÍODO (use para "vendas do mês", "da semana"): pedidos, valor dos itens, taxa de entrega e desconto de cupom à parte, ticket médio, total por dia, total por forma de pagamento e os 10 itens mais vendidos. Sem datas, devolve o mês corrente até hoje. Pedidos cancelados não entram. TODOS os valores vêm em CENTAVOS: divida por 100 para mostrar em reais.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        inicio: { type: 'string', description: 'Primeiro dia, AAAA-MM-DD (padrão: dia 1 do mês de "fim").' },
+        fim: { type: 'string', description: 'Último dia, AAAA-MM-DD (padrão: hoje). Período de no máximo 366 dias, sem datas futuras.' },
+      },
+    },
+  },
 ]
 
 // Chave em MODO DIRETO: a chamada aplica na hora. Sem aprovação no app, quem pergunta é a IA, no chat. O servidor não consegue
@@ -666,6 +679,23 @@ async function resumoVendasDia(ctx: Contexto, args: Record<string, unknown>): Pr
   return { texto: JSON.stringify(resumo) }
 }
 
+async function resumoVendasPeriodo(ctx: Contexto, args: Record<string, unknown>): Promise<Resultado> {
+  const dia = (v: unknown): string | null | undefined => {
+    if (v === undefined || v === null || v === '') return null
+    return typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) && diaExiste(v) ? v : undefined
+  }
+  const inicio = dia(args.inicio)
+  const fim = dia(args.fim)
+  if (inicio === undefined || fim === undefined) return { texto: 'inicio e fim devem ser dias válidos no formato AAAA-MM-DD.', erro: true }
+  const { data: r, error } = await ctx.db.rpc('mcp_resumo_vendas_periodo', { p_token_id: ctx.tokenId, p_inicio: inicio, p_fim: fim })
+  if (error || !r) return { texto: 'Não consegui ler as vendas agora.', erro: true }
+  if (r.estado === 'periodo_invalido') return { texto: 'Período inválido: sem datas futuras, início antes do fim e no máximo 366 dias.', erro: true }
+  if (r.estado !== 'ok') return { texto: 'Não foi possível ler as vendas.', erro: true }
+  const resumo = { ...r }
+  delete resumo.estado
+  return { texto: JSON.stringify(resumo) }
+}
+
 const EXECUTORES: Record<string, (ctx: Contexto, args: Record<string, unknown>) => Promise<Resultado>> = {
   listar_itens: listarItens,
   alterar_preco_item: alterarPreco,
@@ -675,6 +705,7 @@ const EXECUTORES: Record<string, (ctx: Contexto, args: Record<string, unknown>) 
   definir_foto_item: definirFotoItem,
   importar_cardapio_de_foto: importarCardapioDeFoto,
   resumo_vendas_dia: resumoVendasDia,
+  resumo_vendas_periodo: resumoVendasPeriodo,
 }
 
 export function criarHandler(deps: DependenciasMcp) {

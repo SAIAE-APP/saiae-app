@@ -266,6 +266,23 @@ describe('mcp-saiae', () => {
     assert.equal((await fora.ferramenta('resumo_vendas_dia', { data: '2020-01-01' })).erro, true)
   })
 
+  test('resumo_vendas_periodo: só leitura, datas validadas, sem datas = mês corrente no banco', async () => {
+    const { ferramenta, rpcs, escritas } = montar({ respostas: { mcp_resumo_vendas_periodo: { estado: 'ok', pedidos: 3, itens_centavos: 12000 } } })
+    const r = await ferramenta('resumo_vendas_periodo', { inicio: '2026-11-01', fim: '2026-11-30' })
+    assert.deepEqual(JSON.parse(r.texto), { pedidos: 3, itens_centavos: 12000 })
+    assert.deepEqual(rpcs.at(-1), { nome: 'mcp_resumo_vendas_periodo', args: { p_token_id: 't1', p_inicio: '2026-11-01', p_fim: '2026-11-30' } })
+    await ferramenta('resumo_vendas_periodo', {})
+    assert.deepEqual(rpcs.at(-1), { nome: 'mcp_resumo_vendas_periodo', args: { p_token_id: 't1', p_inicio: null, p_fim: null } })
+    assert.deepEqual(escritas, [])
+    const inv = montar()
+    for (const args of [{ inicio: '01/11/2026' }, { fim: '2026-02-31' }, { inicio: 20261101 }]) {
+      assert.equal((await inv.ferramenta('resumo_vendas_periodo', args)).erro, true)
+    }
+    assert.equal(inv.rpcs.length, 0)
+    const fora = montar({ respostas: { mcp_resumo_vendas_periodo: { estado: 'periodo_invalido' } } })
+    assert.equal((await fora.ferramenta('resumo_vendas_periodo', { inicio: '2020-01-01' })).erro, true)
+  })
+
   test('ferramenta desconhecida: erro JSON-RPC', async () => {
     const r = await montar().ferramenta('apagar_tudo', {})
     assert.equal((r as { rpc?: { code: number } }).rpc?.code, -32602)
