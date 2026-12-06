@@ -4,7 +4,6 @@ import { excluirClienteFinal, listarClientesFinais } from '../lib/clientesFinais
 import { formatarTelefoneBR } from '../lib/entrega'
 import { modosAtivos } from '../lib/atendimento'
 import { exportarClientes, type FiltroExportar, type FormatoExportar } from '../lib/exportarClientes'
-import { useAssinaturaBarraca } from '../hooks/useAssinaturaBarraca'
 import { MSG_SEM_INTERNET, mensagemErroSalvar } from '../hooks/useSalvarBarraca'
 import { ImportarClientesSheet } from './ImportarClientesSheet'
 import { BottomSheet } from './ui/BottomSheet'
@@ -45,10 +44,6 @@ export function SecaoClientesEntrega({ barraca }: { barraca: Barraca }) {
   const [erroExcluir, setErroExcluir] = useState<string | null>(null)
   const [recarga, setRecarga] = useState(0)
 
-  // Exportar pra prospecção: mesma regra de plano do Histórico (Essencial não exporta;
-  // trial nasce 'pro').
-  const { assinatura } = useAssinaturaBarraca(barraca.slug)
-  const planoEssencial = assinatura?.plano === 'essencial'
   const [exportando, setExportando] = useState(false)
   const [abrirExportar, setAbrirExportar] = useState(false)
   const [abrirImportar, setAbrirImportar] = useState(false)
@@ -162,8 +157,6 @@ export function SecaoClientesEntrega({ barraca }: { barraca: Barraca }) {
             variant="outline"
             size="sm"
             icon={<Icone nome="download" size={16} />}
-            disabled={planoEssencial}
-            title={planoEssencial ? 'Exportar clientes é exclusivo do plano Pro' : undefined}
             onClick={() => {
               setErroExportar(null)
               setResultadoExportar(null)
@@ -173,9 +166,6 @@ export function SecaoClientesEntrega({ barraca }: { barraca: Barraca }) {
             Exportar
           </Button>
         </div>
-        {planoEssencial && (
-          <p className="mt-1.5 text-xs text-mesa-text-tertiary">Exportar clientes é exclusivo do plano Pro.</p>
-        )}
 
         <Input
           type="search"

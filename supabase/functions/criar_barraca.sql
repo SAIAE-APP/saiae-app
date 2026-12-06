@@ -5,9 +5,8 @@
 -- checar aqui, porque a barraca ainda não existe (bootstrapping). A única
 -- exigência é estar autenticado (auth.uid() não nulo).
 --
--- Plano 'essencial' é limitado a 1 barraca por dono (2026-09-26, ver
--- migration 20260926200000_limite_barraca_essencial.sql) — trial e Pro
--- continuam sem limite.
+-- Sem limite de barracas para essencial/pro/trial (2026-12-06, migration
+-- 20261206100000_essencial_igual_pro.sql); só o plano 'ponto' tem 1 ponto de venda.
 create or replace function public.criar_barraca(p_nome text, p_slug text)
 returns public.barracas
 language plpgsql
@@ -26,10 +25,10 @@ begin
 
   select plan into v_plano from public.assinaturas where usuario_id = auth.uid();
 
-  if v_plano = 'essencial' and exists (
+  if public.cobranca_ativa() and v_plano = 'ponto' and exists (
     select 1 from public.usuarios_barracas where usuario_id = auth.uid() and papel = 'dono'
   ) then
-    raise exception 'O plano Essencial permite só 1 barraca. Faça upgrade para o Pro pra criar mais.';
+    raise exception 'Sua assinatura cobre um ponto de venda. Para adicionar outro ponto, fale com o suporte.';
   end if;
 
   if v_nome = '' then
@@ -38,6 +37,10 @@ begin
 
   if v_slug !~ '^[a-z0-9]+(-[a-z0-9]+)*$' then
     raise exception 'Endereço inválido — use só letras minúsculas, números e hífen';
+  end if;
+
+  if public.slug_reservado(v_slug) then
+    raise exception 'Esse endereço já está em uso';
   end if;
 
   if exists (select 1 from public.barracas where slug = v_slug) then

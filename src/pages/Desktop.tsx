@@ -2,10 +2,8 @@ import { ROTULO_MODO } from '../lib/atendimento'
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { classesBotaoIcone } from '../lib/estiloBotaoIcone'
-import { ehAppIOS } from '../lib/plataforma'
 import { useBarracaAtual } from '../layouts/contextoBarraca'
 import { useTheme } from '../hooks/useTheme'
-import { useAssinaturaBarraca } from '../hooks/useAssinaturaBarraca'
 import { useRelatorio } from '../hooks/useRelatorio'
 import { hojeISO } from '../lib/datas'
 import { METODOS_OU_NAO_INFORMADO } from '../lib/relatorio'
@@ -58,8 +56,6 @@ export function Desktop() {
   const barraca = useBarracaAtual()
   const { tema, alternarTema } = useTheme()
   const escuro = tema === 'escuro'
-  const { assinatura } = useAssinaturaBarraca(barraca.slug)
-  const planoEssencial = assinatura?.plano === 'essencial'
 
   const [periodo, setPeriodo] = useState<TipoFiltroRelatorio>('hoje')
   const [dataInicio, setDataInicio] = useState(hojeISO())
@@ -299,19 +295,13 @@ export function Desktop() {
               size="sm"
               icon={<Icone nome="download" size={16} />}
               onClick={exportarRelatorio}
-              disabled={resultado.modo !== 'completo' || !resultado.atual || planoEssencial}
+              disabled={resultado.modo !== 'completo' || !resultado.atual}
               loading={exportando}
-              title={planoEssencial ? 'Exportar relatórios é exclusivo do plano Pro' : undefined}
               className="shrink-0 self-start md:self-auto"
             >
               Exportar
             </Button>
           </div>
-          {planoEssencial && !ehAppIOS() && (
-            <p className="mt-1.5 text-xs text-mesa-text-tertiary">
-              Exportar é exclusivo do plano Pro — fale com o suporte pra fazer upgrade.
-            </p>
-          )}
 
           <div className="mt-3">
             <SeletorProdutos

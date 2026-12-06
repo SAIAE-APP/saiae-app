@@ -1050,7 +1050,13 @@ nenhum item daqui sozinho, só quando for pedido explicitamente.
   Nota fiscal: módulo opcional R$69,90/mês por CNPJ (sempre mensal), contratado em Minha assinatura via
   `criar-checkout-fiscal`, só com a base ativa e CNPJ preenchido, e só quando `fiscal_contratacao_aberta()`
   for true (senão a UI mostra "Nota fiscal: em breve"). `essencial`/`pro` seguem válidos para assinantes atuais
-  e o trial continua Essencial; 'ponto' não é limitado por nenhum gate. Texto abaixo = modelo antigo (histórico).
+  e o trial continua Essencial; 'ponto' não é limitado por nenhum gate. **Essencial = Pro (decisão do dono do produto, 2026-12-06,
+  migration `20261206100000_essencial_igual_pro.sql`):** o Essencial não tem mais limite de barracas (`criar_barraca` só limita o
+  'ponto' a 1 ponto de venda; vale também para o trial, que nasce Essencial), nem limite de histórico nem bloqueio de exportação
+  (Histórico, Faturamento/Relatório e Clientes de entrega oferecem Mês/Intervalo e Exportar sempre) e `ia_limites_plano` ganha a linha
+  'essencial' com o mesmo limite do 'pro'. O Fiscal continua módulo pago separado. Rótulos "Essencial" e "Pro" seguem só como nome de
+  exibição. Deploy: aplicar a migration antes ou junto do app (sem ela o banco ainda barra a 2ª barraca do Essencial). Os trechos
+  abaixo sobre limites do Essencial descrevem o modelo antigo (histórico).
   Planos até então: Essencial R$57,90/mês e Pro R$87,90/mês. As diferenças de feature
   entre os dois eram só texto de marketing até 2026-09-26 — nenhuma
   era aplicada no código. Fechado nessa data: **limite de 1 barraca
