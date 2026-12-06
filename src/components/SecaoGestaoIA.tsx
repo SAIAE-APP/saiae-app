@@ -292,7 +292,7 @@ export function SecaoGestaoIA({ barraca }: { barraca: Barraca }) {
             Endereço do conector
           </label>
           <div className="flex gap-2">
-            <input id="gia-url" readOnly value={URL_MCP} className="min-h-11 flex-1 rounded-mesa-lg border border-mesa-border-default bg-mesa-neutral-100 px-3 text-sm dark:bg-mesa-neutral-800" />
+            <input id="gia-url" readOnly value={URL_MCP} className="min-h-11 flex-1 rounded-mesa-lg border border-mesa-border-default bg-mesa-neutral-100 px-3 text-sm text-mesa-text-primary dark:bg-mesa-neutral-800" />
             <Button variant="outline" size="md" onClick={() => void aoCopiar('url', URL_MCP)}>
               {copiado === 'url' ? 'Copiado' : 'Copiar'}
             </Button>

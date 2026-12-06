@@ -18,7 +18,7 @@ function CampoCopiavel({ id, rotulo, valor }: { id: string; rotulo: string; valo
           readOnly
           value={valor}
           onFocus={(e) => e.currentTarget.select()}
-          className="min-h-11 min-w-0 flex-1 rounded-mesa-lg border border-mesa-border-default bg-mesa-neutral-100 px-3 font-mesa-mono text-sm dark:bg-mesa-neutral-800"
+          className="min-h-11 min-w-0 flex-1 rounded-mesa-lg border border-mesa-border-default bg-mesa-neutral-100 px-3 font-mesa-mono text-sm text-mesa-text-primary dark:bg-mesa-neutral-800"
         />
         <Button
           variant="outline"
