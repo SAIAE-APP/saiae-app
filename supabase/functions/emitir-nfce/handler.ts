@@ -30,11 +30,15 @@ const FOCUSNFE_URL_PRODUCAO = 'https://api.focusnfe.com.br/v2'
 // mesma usada pela FocusNFe). Só cobre os métodos que o Sai aê oferece
 // em Confirmar Pedido (ver src/lib/metodoPagamento.ts) — um método novo
 // lá precisa ganhar uma entrada aqui.
-const FORMA_PAGAMENTO_POR_METODO: Record<string, string> = {
+export const FORMA_PAGAMENTO_POR_METODO: Record<string, string> = {
   dinheiro: '01',
   credito: '03',
   debito: '04',
   pix: '17', // Pagamento Instantâneo (PIX) – Dinâmico
+  // Vales do balcão (opt-in por barraca). tPag 10/11 não exigem credenciadora/autorização (doc FocusNFe: 10 a 13 = vales;
+  // tabela tPag: 10 Vale Alimentação, 11 Vale Refeição).
+  vale_alimentacao: '10',
+  vale_refeicao: '11',
 }
 
 // Default razoável pro regime do primeiro cliente (Simples Nacional/MEI,

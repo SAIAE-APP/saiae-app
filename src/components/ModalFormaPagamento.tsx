@@ -1,8 +1,9 @@
 import { useState } from 'react'
 import clsx from 'clsx'
 import { calcularTroco, totalAPagarCentavos } from '../lib/definirMetodoFila'
-import { METODOS_DISPONIVEIS, type MetodoPagamento } from '../lib/metodoPagamento'
+import { metodosOferecidos, type MetodoPagamento } from '../lib/metodoPagamento'
 import { filtrarEntradaPreco, formatarPrecoBR, reaisParaCentavos } from '../lib/preco'
+import { useBarracaAtual } from '../layouts/contextoBarraca'
 import type { PedidoComItens } from '../types/database'
 import { BottomSheet } from './ui/BottomSheet'
 import { Button } from './ui/Button'
@@ -25,6 +26,7 @@ export function ModalFormaPagamento({
   onReceberDepois: (pedido: PedidoComItens) => void
   onCancelar: () => void
 }) {
+  const barraca = useBarracaAtual()
   const [escolhido, setEscolhido] = useState<MetodoPagamento | null>(null)
   const [recebido, setRecebido] = useState('')
 
@@ -46,7 +48,7 @@ export function ModalFormaPagamento({
       </p>
 
       <div className="mt-4 grid grid-cols-2 gap-3" role="radiogroup" aria-label="Forma de pagamento">
-        {METODOS_DISPONIVEIS.map((metodo) => {
+        {metodosOferecidos(barraca.metodos_pagamento_ativos).map((metodo) => {
           const selecionado = escolhido === metodo.chave
           return (
             <button

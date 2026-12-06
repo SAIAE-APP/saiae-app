@@ -18,7 +18,7 @@ export const RECURSOS_INCLUIDOS = [
   'Lançar pedido (mesa, balcão e viagem)',
   'Cozinha em tempo real com cronômetro',
   'Chamada de senha com seu logo',
-  'Pix, dinheiro, débito e crédito',
+  'Pix, dinheiro, débito, crédito e vale alimentação/refeição',
   'Relatório do dia e histórico completo',
   'Exportar relatórios',
   'Custo do dia, lucro e taxas da maquininha',

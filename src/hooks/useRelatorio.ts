@@ -128,6 +128,8 @@ function agregar(
   catalogoPrecos: Map<string, number>,
   taxaDebitoBps: number | null,
   taxaCreditoBps: number | null,
+  taxaValeAlimentacaoBps: number | null,
+  taxaValeRefeicaoBps: number | null,
   intervalo: IntervaloData,
   taxaServico: TaxasServico,
   cashbackResumo: ResumoCashback | null,
@@ -143,7 +145,7 @@ function agregar(
     quantidadePedidos: pedidos.filter((p) => p.status !== 'cancelado').length,
     divisaoPorMetodo: calcularDivisaoPorMetodo(pedidos),
     divisaoPorConsumo: calcularDivisaoPorConsumo(pedidos),
-    estimativaLiquida: calcularEstimativaLiquida(pedidos, taxaDebitoBps, taxaCreditoBps),
+    estimativaLiquida: calcularEstimativaLiquida(pedidos, taxaDebitoBps, taxaCreditoBps, taxaValeAlimentacaoBps, taxaValeRefeicaoBps),
     pontosAtencao: calcularPontosAtencao(pedidos, catalogoPrecos),
     maisVendidos: calcularMaisVendidos(pedidos),
     opcoesVendidas: calcularOpcoesVendidas(pedidos),
@@ -285,6 +287,8 @@ export function useRelatorio(
       catalogoPrecos,
       barraca.taxa_debito_bps,
       barraca.taxa_credito_bps,
+      barraca.taxa_vale_alimentacao_bps || null,
+      barraca.taxa_vale_refeicao_bps || null,
       intervalos.atual,
       taxaServicoAtual,
       resumoCashbackAtual,
@@ -297,6 +301,8 @@ export function useRelatorio(
     catalogoPrecos,
     barraca.taxa_debito_bps,
     barraca.taxa_credito_bps,
+    barraca.taxa_vale_alimentacao_bps,
+    barraca.taxa_vale_refeicao_bps,
     intervalos.atual,
   ])
 
@@ -307,6 +313,8 @@ export function useRelatorio(
       catalogoPrecos,
       barraca.taxa_debito_bps,
       barraca.taxa_credito_bps,
+      barraca.taxa_vale_alimentacao_bps || null,
+      barraca.taxa_vale_refeicao_bps || null,
       intervalos.comparacao,
       SEM_TAXA_SERVICO,
       null,
@@ -317,6 +325,8 @@ export function useRelatorio(
     catalogoPrecos,
     barraca.taxa_debito_bps,
     barraca.taxa_credito_bps,
+    barraca.taxa_vale_alimentacao_bps,
+    barraca.taxa_vale_refeicao_bps,
     intervalos.comparacao,
   ])
 

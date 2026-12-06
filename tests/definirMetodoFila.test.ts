@@ -74,7 +74,7 @@ describe('fiação (guardas estáticas)', () => {
 
   test('o modal oferece as quatro formas, "Receber depois" e o troco só no dinheiro', () => {
     const m = ler('components/ModalFormaPagamento.tsx')
-    assert.match(m, /METODOS_DISPONIVEIS\.map/)
+    assert.match(m, /metodosOferecidos\(barraca\.metodos_pagamento_ativos\)\.map/)
     assert.match(m, /Receber depois/)
     assert.match(m, /escolhido === 'dinheiro'/)
     assert.match(m, /Só para calcular o troco; não fica gravado\./)
