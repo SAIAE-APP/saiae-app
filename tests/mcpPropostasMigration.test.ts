@@ -65,7 +65,7 @@ before(async () => {
       id uuid primary key default gen_random_uuid(), barraca_id uuid not null, status text not null default 'a_fazer',
       criado_em timestamptz not null default now(), metodo_pagamento text, taxa_entrega_centavos integer default 0, desconto_cupom_centavos integer default 0);
     create table public.itens_do_pedido (
-      id uuid primary key default gen_random_uuid(), pedido_id uuid, barraca_id uuid, item_id uuid, nome text,
+      id uuid primary key default gen_random_uuid(), pedido_id uuid, barraca_id uuid, item_id uuid, nome_item text,
       quantidade integer not null default 1, preco_centavos_unitario integer not null default 0, removido boolean not null default false);
     insert into auth.users values ('${DONO}'), ('${OUTRO}');
     insert into public.barracas (id, nome) values ('${BARRACA}', 'Kawashima'), ('${BARRACA_2}', 'Outra');
@@ -76,6 +76,7 @@ before(async () => {
   await db.exec(sql('20261127110000_mcp_aprovacao.sql'))
   await db.exec(sql('20261128100000_mcp_propostas_tipos.sql'))
   await db.exec(sql('20261206110000_mcp_resumo_vendas_periodo.sql'))
+  await db.exec(sql('20261206120000_mcp_resumo_vendas_nome_item.sql'))
   await db.exec(`
     insert into public.itens (id, barraca_id, nome, preco_centavos, preco_aberto, esgotado) values
       ('${POKE}', '${BARRACA}', 'Poke', 3800, false, false),
@@ -267,7 +268,7 @@ describe('mcp_resumo_vendas', () => {
       `insert into public.pedidos (barraca_id, status, criado_em, taxa_entrega_centavos, desconto_cupom_centavos)
        values ('${barraca}', '${status}', ${quando}, ${taxa}, ${desconto}) returning id`)).rows[0].id
     for (const [nome, qtd, preco, removido] of itens) {
-      await db.query(`insert into public.itens_do_pedido (pedido_id, barraca_id, nome, quantidade, preco_centavos_unitario, removido)
+      await db.query(`insert into public.itens_do_pedido (pedido_id, barraca_id, nome_item, quantidade, preco_centavos_unitario, removido)
         values ('${id}', '${barraca}', '${nome}', ${qtd}, ${preco}, ${removido === true})`)
     }
   }
@@ -322,7 +323,7 @@ describe('mcp_resumo_vendas_periodo', () => {
         `insert into public.pedidos (barraca_id, status, metodo_pagamento, criado_em, taxa_entrega_centavos, desconto_cupom_centavos)
          values ('${barraca}', '${status}', ${metodo ? `'${metodo}'` : 'null'}, ((('${dia}'::date + ${off})::timestamp + interval '12:00') at time zone 'America/Sao_Paulo'), 100, 50) returning id`)).rows[0].id
       for (const [nome, qtd, preco, rem] of itens) {
-        await db.query(`insert into public.itens_do_pedido (pedido_id, barraca_id, nome, quantidade, preco_centavos_unitario, removido) values ('${id}', '${barraca}', '${nome}', ${qtd}, ${preco}, ${rem === true})`)
+        await db.query(`insert into public.itens_do_pedido (pedido_id, barraca_id, nome_item, quantidade, preco_centavos_unitario, removido) values ('${id}', '${barraca}', '${nome}', ${qtd}, ${preco}, ${rem === true})`)
       }
     }
     await ins(BARRACA, 'pronto', 0, 'pix', [['Poke', 2, 3800], ['Suco', 1, 800, true]])
