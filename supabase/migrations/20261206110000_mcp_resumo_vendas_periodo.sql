@@ -59,12 +59,12 @@ begin
     from ped;
 
   select coalesce(jsonb_agg(jsonb_build_object('nome', x.nome, 'quantidade', x.qtd) order by x.qtd desc, x.nome), '[]'::jsonb) into v_top
-    from (select i.nome, sum(i.quantidade)::int as qtd
+    from (select i.nome_item as nome, sum(i.quantidade)::int as qtd
             from public.itens_do_pedido i
             join public.pedidos p on p.id = i.pedido_id
            where p.barraca_id = v_t.barraca_id and p.status <> 'cancelado' and not i.removido
              and p.criado_em >= v_ini and p.criado_em < v_fim
-           group by i.nome order by sum(i.quantidade) desc, i.nome limit 10) x;
+           group by i.nome_item order by sum(i.quantidade) desc, i.nome_item limit 10) x;
 
   return jsonb_build_object(
     'estado', 'ok', 'inicio', v_ini_d, 'fim', v_fim_d, 'pedidos', v_pedidos,
