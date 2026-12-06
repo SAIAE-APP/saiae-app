@@ -1664,9 +1664,16 @@ function SecaoPagamento({ barraca }: { barraca: Barraca }) {
 
   const debitoR = useRascunho(bpsParaPercentual(barraca.taxa_debito_bps ?? null))
   const creditoR = useRascunho(bpsParaPercentual(barraca.taxa_credito_bps ?? null))
+  const valeAlimR = useRascunho(bpsParaPercentual(barraca.taxa_vale_alimentacao_bps ?? null))
+  const valeRefR = useRascunho(bpsParaPercentual(barraca.taxa_vale_refeicao_bps ?? null))
   const taxas = useSalvarBarraca(barraca)
   const invalidoDebito = debitoR.alterado && textoTaxaInvalido(debitoR.valor)
   const invalidoCredito = creditoR.alterado && textoTaxaInvalido(creditoR.valor)
+  const invalidoValeAlim = valeAlimR.alterado && textoTaxaInvalido(valeAlimR.valor)
+  const invalidoValeRef = valeRefR.alterado && textoTaxaInvalido(valeRefR.valor)
+  const comValeAlim = ativos.includes('vale_alimentacao')
+  const comValeRef = ativos.includes('vale_refeicao')
+  const algumInvalido = invalidoDebito || invalidoCredito || invalidoValeAlim || invalidoValeRef
 
   async function alternar(chave: string) {
     const estaAtivo = ativos.includes(chave)
@@ -1685,14 +1692,18 @@ function SecaoPagamento({ barraca }: { barraca: Barraca }) {
   }
 
   async function salvarTaxas() {
-    if (invalidoDebito || invalidoCredito) return
+    if (algumInvalido) return
     const alteracoes: Partial<Barraca> = {}
     if (debitoR.alterado) alteracoes.taxa_debito_bps = percentualParaBps(debitoR.valor)
     if (creditoR.alterado) alteracoes.taxa_credito_bps = percentualParaBps(creditoR.valor)
+    if (valeAlimR.alterado) alteracoes.taxa_vale_alimentacao_bps = percentualParaBps(valeAlimR.valor) ?? 0
+    if (valeRefR.alterado) alteracoes.taxa_vale_refeicao_bps = percentualParaBps(valeRefR.valor) ?? 0
     const ok = await taxas.salvar(alteracoes)
     if (ok) {
       debitoR.descartar()
       creditoR.descartar()
+      valeAlimR.descartar()
+      valeRefR.descartar()
     }
   }
 
@@ -1741,14 +1752,48 @@ function SecaoPagamento({ barraca }: { barraca: Barraca }) {
               className="mt-1"
             />
           </div>
+
+          {comValeAlim && (
+            <div className="min-w-0">
+              <span className="text-sm text-mesa-text-secondary">Vale alimentação</span>
+              <Input
+                type="percentage"
+                size="sm"
+                inputMode="decimal"
+                value={valeAlimR.valor}
+                onChange={(e) => valeAlimR.definir(e.target.value)}
+                placeholder="0,00"
+                aria-label="Taxa de vale alimentação"
+                error={invalidoValeAlim ? 'Entre 0 e 50%' : undefined}
+                className="mt-1"
+              />
+            </div>
+          )}
+
+          {comValeRef && (
+            <div className="min-w-0">
+              <span className="text-sm text-mesa-text-secondary">Vale refeição</span>
+              <Input
+                type="percentage"
+                size="sm"
+                inputMode="decimal"
+                value={valeRefR.valor}
+                onChange={(e) => valeRefR.definir(e.target.value)}
+                placeholder="0,00"
+                aria-label="Taxa de vale refeição"
+                error={invalidoValeRef ? 'Entre 0 e 50%' : undefined}
+                className="mt-1"
+              />
+            </div>
+          )}
         </div>
 
         <BotaoSalvarCampo
-          alterado={debitoR.alterado || creditoR.alterado}
+          alterado={debitoR.alterado || creditoR.alterado || valeAlimR.alterado || valeRefR.alterado}
           salvando={taxas.salvando}
           salvo={taxas.salvo}
           erro={taxas.erro}
-          desabilitado={invalidoDebito || invalidoCredito}
+          desabilitado={algumInvalido}
           onSalvar={salvarTaxas}
           rotulo="Salvar taxas"
           className="mt-4"

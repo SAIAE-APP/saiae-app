@@ -15,6 +15,9 @@ export type Barraca = {
   metodos_pagamento_ativos: string[]
   taxa_debito_bps: number | null
   taxa_credito_bps: number | null
+  /** Taxa do vale alimentação/refeição (opt-in; ausente = cache antigo, vale sem taxa). */
+  taxa_vale_alimentacao_bps?: number | null
+  taxa_vale_refeicao_bps?: number | null
   fiscal_habilitado: boolean
   fiscal_regime_tributario: RegimeTributario | null
   fiscal_ambiente: AmbienteFiscal

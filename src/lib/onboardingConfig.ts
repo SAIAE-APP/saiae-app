@@ -427,7 +427,7 @@ export function precisaVoltarAoAssistente(p: {
   return !!b && b.papel === 'dono' && p.pendentesIds.includes(b.barraca_id)
 }
 
-const ROTULO_METODO: Record<string, string> = { dinheiro: 'Dinheiro', debito: 'Débito', credito: 'Crédito', pix: 'Pix' }
+const ROTULO_METODO: Record<string, string> = { dinheiro: 'Dinheiro', debito: 'Débito', credito: 'Crédito', pix: 'Pix', vale_alimentacao: 'Vale alimentação', vale_refeicao: 'Vale refeição' }
 
 /** O que o dono informou, em linhas curtas, para a tela "Tudo pronto". Só mostra o que existe. */
 export function resumoDoAssistente(

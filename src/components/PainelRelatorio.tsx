@@ -81,7 +81,10 @@ function textoDetalhamentoLiquido(detalhamento: DetalhamentoLiquido[]): string {
       const label = labelMetodo(d.metodo)
       const sufixo = d.taxaBps
         ? `após ${bpsParaPercentual(d.taxaBps)}%`
-        : d.metodo === 'debito' || d.metodo === 'credito'
+        : d.metodo === 'debito' ||
+          d.metodo === 'credito' ||
+          d.metodo === 'vale_alimentacao' ||
+          d.metodo === 'vale_refeicao'
           ? 'taxa não configurada'
           : 'sem taxa'
       return `${label} ${formatarPrecoBR(d.totalLiquido)} (${sufixo})`

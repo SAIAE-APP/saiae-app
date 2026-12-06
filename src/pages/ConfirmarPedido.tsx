@@ -19,7 +19,7 @@ import type {
   EstadoParaEditar,
   EstadoPedidoEnviado,
 } from '../lib/carrinho'
-import { METODOS_DISPONIVEIS, METODO_NA_ENTREGA, OPCAO_PAGAR_NA_ENTREGA, humanizarMetodo } from '../lib/metodoPagamento'
+import { METODOS_DISPONIVEIS, METODOS_PADRAO, METODO_NA_ENTREGA, OPCAO_PAGAR_NA_ENTREGA, humanizarMetodo } from '../lib/metodoPagamento'
 import { opcaoPagarDepois, podeEnviarAReceber } from '../lib/pagarDepois'
 import { modoUsaComanda, normalizarMesa, textoBotaoEnviar } from '../lib/comandaAberta'
 import { useComandasAbertas } from '../hooks/useComandas'
@@ -34,7 +34,6 @@ import { Input } from '../components/ui/Input'
 import { Textarea } from '../components/ui/Textarea'
 import type { Item } from '../types/database'
 
-const METODOS_PADRAO: MetodoPagamento[] = ['dinheiro', 'debito', 'credito', 'pix']
 
 function LinhaItemConfirmar({
   item,

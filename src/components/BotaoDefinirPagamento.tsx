@@ -2,7 +2,8 @@ import { useState } from 'react'
 import clsx from 'clsx'
 import { supabase } from '../lib/supabase'
 import { mensagemDefinirMetodo } from '../lib/definirMetodo'
-import { METODOS_DISPONIVEIS, humanizarMetodo, type MetodoPagamento } from '../lib/metodoPagamento'
+import { metodosOferecidos, humanizarMetodo, type MetodoPagamento } from '../lib/metodoPagamento'
+import { useBarracaAtual } from '../layouts/contextoBarraca'
 import { BottomSheet } from './ui/BottomSheet'
 import { Button } from './ui/Button'
 import { Icone } from './ui/Icone'
@@ -26,6 +27,7 @@ export function BotaoDefinirPagamento({
   /** Chamado com o método que ficou valendo no servidor (inclusive se já estava definido). */
   onDefinido: (metodo: string) => void
 }) {
+  const barraca = useBarracaAtual()
   const [aberto, setAberto] = useState(false)
   const [escolhido, setEscolhido] = useState<MetodoPagamento | null>(null)
   const [salvando, setSalvando] = useState(false)
@@ -101,7 +103,7 @@ export function BotaoDefinirPagamento({
         </p>
 
         <div className="mt-4 grid grid-cols-2 gap-3" role="radiogroup" aria-label="Forma de pagamento">
-          {METODOS_DISPONIVEIS.map((metodo) => {
+          {metodosOferecidos(barraca.metodos_pagamento_ativos).map((metodo) => {
             const selecionado = escolhido === metodo.chave
             return (
               <button

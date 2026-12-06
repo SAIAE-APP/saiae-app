@@ -11,6 +11,8 @@ export const METODOS_OU_NAO_INFORMADO: MetodoOuNaoInformado[] = [
   'debito',
   'credito',
   'pix',
+  'vale_alimentacao',
+  'vale_refeicao',
   'na_entrega',
   'gratis',
   'nao_informado',
@@ -79,8 +81,16 @@ export function calcularEstimativaLiquida(
   pedidos: PedidoComItens[],
   taxaDebitoBps: number | null,
   taxaCreditoBps: number | null,
+  taxaValeAlimentacaoBps: number | null = null,
+  taxaValeRefeicaoBps: number | null = null,
 ): EstimativaLiquida | null {
-  if (taxaDebitoBps === null && taxaCreditoBps === null) return null
+  if (
+    taxaDebitoBps === null &&
+    taxaCreditoBps === null &&
+    taxaValeAlimentacaoBps === null &&
+    taxaValeRefeicaoBps === null
+  )
+    return null
 
   const divisao = calcularDivisaoPorMetodo(pedidos)
   const taxaPorMetodo: Record<MetodoOuNaoInformado, number | null> = {
@@ -88,6 +98,8 @@ export function calcularEstimativaLiquida(
     debito: taxaDebitoBps,
     credito: taxaCreditoBps,
     pix: null,
+    vale_alimentacao: taxaValeAlimentacaoBps,
+    vale_refeicao: taxaValeRefeicaoBps,
     na_entrega: null,
     gratis: null,
     nao_informado: null,

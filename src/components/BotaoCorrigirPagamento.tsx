@@ -2,7 +2,8 @@ import { useState } from 'react'
 import clsx from 'clsx'
 import { supabase } from '../lib/supabase'
 import { mensagemCorrigirMetodo } from '../lib/corrigirMetodo'
-import { METODOS_DISPONIVEIS, humanizarMetodo, type MetodoPagamento } from '../lib/metodoPagamento'
+import { metodosOferecidos, humanizarMetodo, type MetodoPagamento } from '../lib/metodoPagamento'
+import { useBarracaAtual } from '../layouts/contextoBarraca'
 import { BottomSheet } from './ui/BottomSheet'
 import { Button } from './ui/Button'
 import { Icone } from './ui/Icone'
@@ -26,6 +27,7 @@ export function BotaoCorrigirPagamento({
   metodoAtual: string
   onCorrigido: (metodo: string) => void
 }) {
+  const barraca = useBarracaAtual()
   const [aberto, setAberto] = useState(false)
   const [escolhido, setEscolhido] = useState<MetodoPagamento | null>(null)
   const [salvando, setSalvando] = useState(false)
@@ -93,7 +95,7 @@ export function BotaoCorrigirPagamento({
         </p>
 
         <div className="mt-4 grid grid-cols-2 gap-3" role="radiogroup" aria-label="Forma de pagamento">
-          {METODOS_DISPONIVEIS.filter((m) => m.chave !== metodoAtual).map((metodo) => {
+          {metodosOferecidos(barraca.metodos_pagamento_ativos).filter((m) => m.chave !== metodoAtual).map((metodo) => {
             const selecionado = escolhido === metodo.chave
             return (
               <button

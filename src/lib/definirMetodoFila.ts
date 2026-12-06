@@ -2,7 +2,7 @@
 // `definir_metodo` da fila de sincronização (idempotente: a RPC definir_metodo_pagamento repete o mesmo método sem
 // erro). PURO, testado em tests/definirMetodoFila.test.ts.
 
-export const METODOS_REAIS = ['dinheiro', 'debito', 'credito', 'pix'] as const
+export const METODOS_REAIS = ['dinheiro', 'debito', 'credito', 'pix', 'vale_alimentacao', 'vale_refeicao'] as const
 
 export type DesfechoDefinirNaFila =
   /** Pronto: sai da fila. */

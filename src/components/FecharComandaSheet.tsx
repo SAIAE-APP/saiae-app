@@ -11,7 +11,7 @@ import {
   totalDoFechamento,
   type ComandaAberta,
 } from '../lib/comandaAberta'
-import { METODOS_DISPONIVEIS, type MetodoPagamento } from '../lib/metodoPagamento'
+import { metodosOferecidos, METODOS_PADRAO, type MetodoPagamento } from '../lib/metodoPagamento'
 import { formatarPrecoBR } from '../lib/preco'
 import type { Barraca } from '../types/database'
 import { BottomSheet } from './ui/BottomSheet'
@@ -51,8 +51,8 @@ export function FecharComandaSheet({
   const { mostrarToast } = useToast()
   const vazia = comanda.rodadas.length === 0
 
-  const ativos = barraca.metodos_pagamento_ativos ?? METODOS_DISPONIVEIS.map((m) => m.chave)
-  const metodos = METODOS_DISPONIVEIS.filter((m) => ativos.includes(m.chave))
+  const ativos = barraca.metodos_pagamento_ativos ?? METODOS_PADRAO
+  const metodos = metodosOferecidos(ativos).filter((m) => ativos.includes(m.chave))
   const { taxaCentavos, totalCentavos } = totalDoFechamento(comanda.subtotalCentavos, cobrarTaxa, bps)
   const comTaxa = barraca.taxa_servico_habilitada === true && !vazia
   const metodoEnviado = vazia ? null : metodo

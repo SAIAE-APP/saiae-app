@@ -1,4 +1,9 @@
-export type MetodoPagamento = 'dinheiro' | 'debito' | 'credito' | 'pix'
+export type MetodoPagamento = 'dinheiro' | 'debito' | 'credito' | 'pix' | 'vale_alimentacao' | 'vale_refeicao'
+
+/** Métodos que toda barraca tem por padrão. Os vales são opt-in: só valem quando estão em `metodos_pagamento_ativos`. */
+export const METODOS_PADRAO: MetodoPagamento[] = ['dinheiro', 'debito', 'credito', 'pix']
+
+export const METODOS_VALE: MetodoPagamento[] = ['vale_alimentacao', 'vale_refeicao']
 
 // Nomes do Material Symbols Rounded — mesmos da IDV Sai aê (payments/
 // credit_card/qr_code_2, ver DESIGN.md "Ícones-chave").
@@ -7,7 +12,14 @@ export const METODOS_DISPONIVEIS: { chave: MetodoPagamento; label: string; icone
   { chave: 'debito', label: 'Débito', icone: 'credit_card' },
   { chave: 'credito', label: 'Crédito', icone: 'credit_card' },
   { chave: 'pix', label: 'Pix', icone: 'qr_code_2' },
+  { chave: 'vale_alimentacao', label: 'Vale alimentação', icone: 'shopping_bag' },
+  { chave: 'vale_refeicao', label: 'Vale refeição', icone: 'restaurant' },
 ]
+
+/** Métodos que a barraca oferece ao operador: os 4 de sempre + os vales que ela ligou (opt-in). `ativos` nulo = só os 4. */
+export function metodosOferecidos(ativos: readonly string[] | null | undefined) {
+  return METODOS_DISPONIVEIS.filter((m) => METODOS_PADRAO.includes(m.chave) || (ativos ?? []).includes(m.chave))
+}
 
 /** Pedido do cardápio digital "Pagar na entrega": o método real só é definido na entrega. */
 export const METODO_NA_ENTREGA = 'na_entrega'
@@ -50,6 +62,10 @@ export function corMetodo(chave: string | null): string {
       return 'bg-[var(--color-mesa-payment-credit-bg)] text-[var(--color-mesa-payment-credit-fg)]'
     case 'pix':
       return 'bg-[var(--color-mesa-payment-pix-bg)] text-[var(--color-mesa-payment-pix-fg)]'
+    case 'vale_alimentacao':
+      return 'bg-[var(--color-mesa-payment-vale-bg)] text-[var(--color-mesa-payment-vale-fg)]'
+    case 'vale_refeicao':
+      return 'bg-[var(--color-mesa-payment-vale-bg)] text-[var(--color-mesa-payment-vale-fg)]'
     default:
       return 'bg-[var(--color-mesa-payment-unknown-bg)] text-[var(--color-mesa-payment-unknown-fg)]'
   }
