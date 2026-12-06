@@ -7,6 +7,7 @@ import { PGlite } from '@electric-sql/pglite'
 
 const sql = (n: string) => readFileSync(new URL(`../supabase/migrations/${n}`, import.meta.url), 'utf8')
 const MIG = '20261110100000_oferta_ponto_fiscal.sql'
+const MIG_ESSENCIAL = '20261206100000_essencial_igual_pro.sql' // remove o limite do essencial
 
 const ADMIN = 'a0000000-0000-4000-8000-000000000000'
 const U_PONTO = 'a1000000-0000-4000-8000-000000000001'
@@ -17,7 +18,6 @@ const U_LEGADO = 'a5000000-0000-4000-8000-000000000005'
 const U_TRIAL = 'a6000000-0000-4000-8000-000000000006'
 
 const MSG_PONTO = 'Sua assinatura cobre um ponto de venda. Para adicionar outro ponto, fale com o suporte.'
-const MSG_ESSENCIAL = 'O plano Essencial permite só 1 barraca. Faça upgrade para o Pro pra criar mais.'
 
 let db: PGlite
 
@@ -96,6 +96,7 @@ before(async () => {
   // antes da migration o CHECK antigo recusa 'ponto'
   await assert.rejects(db.query(`insert into public.assinaturas (usuario_id, status, plan) values ('${U_PONTO}', 'active', 'ponto')`), /check/)
   await db.exec(sql(MIG))
+  await db.exec(sql(MIG_ESSENCIAL))
   await db.exec(`
     insert into public.assinaturas (usuario_id, status, plan) values ('${U_PONTO}', 'active', 'ponto'), ('${U_PONTO_2}', 'active', 'ponto');
     insert into public.barracas (id, nome, slug) values
@@ -136,6 +137,7 @@ describe('CHECKs', () => {
     assert.deepEqual([a.plan, a.status], ['essencial', 'active'])
     const antes = (await um<{ n: number }>(`select count(*)::int as n from public.assinatura_ofertas`)).n
     await db.exec(sql(MIG))
+    await db.exec(sql(MIG_ESSENCIAL)) // reaplica na ordem real: a MIG recria criar_barraca com o limite antigo
     assert.equal((await um<{ n: number }>(`select count(*)::int as n from public.assinatura_ofertas`)).n, antes)
   })
 })
@@ -148,8 +150,21 @@ describe('criar_barraca: limite de 1 ponto', () => {
     assert.equal(await donoDe(U_PONTO), 1)
   })
 
-  test('essencial mantém a mensagem antiga', async () => {
-    await assert.rejects(criar(U_ESSENCIAL, 'ess-2')(), (e: unknown) => (e as Error).message === MSG_ESSENCIAL)
+  test('essencial cria quantas barracas quiser (limite removido em 20261206100000)', async () => {
+    await criar(U_ESSENCIAL, 'ess-2')()
+    await criar(U_ESSENCIAL, 'ess-3')()
+    await db.exec('reset role')
+    assert.equal(await donoDe(U_ESSENCIAL), 3)
+  })
+
+  test('ia_limites_plano ganha essencial com o limite do pro, sem duplicar ao reexecutar', async () => {
+    await db.exec('reset role')
+    await db.exec(`delete from public.ia_limites_plano where plano = 'essencial'`)
+    await db.exec(sql(MIG_ESSENCIAL))
+    await db.exec(sql(MIG_ESSENCIAL))
+    const r = await um<{ conversas_mes: number }>(`select conversas_mes from public.ia_limites_plano where plano = 'essencial'`)
+    assert.equal(r.conversas_mes, 500)
+    await db.exec(`update public.ia_limites_plano set conversas_mes = 100 where plano = 'essencial'`) // restaura a fixture
   })
 
   test('pro continua criando várias', async () => {
@@ -160,9 +175,9 @@ describe('criar_barraca: limite de 1 ponto', () => {
     assert.equal(await donoDe(U_PRO), 3)
   })
 
-  test('trial essencial segue limitado; sem assinatura segue sem limite', async () => {
+  test('trial essencial também cria várias; sem assinatura segue sem limite', async () => {
     await criar(U_TRIAL, 'trial-1')()
-    await assert.rejects(criar(U_TRIAL, 'trial-2')(), (e: unknown) => (e as Error).message === MSG_ESSENCIAL)
+    await criar(U_TRIAL, 'trial-2')()
     await criar(ADMIN, 'adm-1')()
     await criar(ADMIN, 'adm-2')()
   })

@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { classesBotaoIcone } from '../lib/estiloBotaoIcone'
-import { ehAppIOS } from '../lib/plataforma'
 import { useBarracaAtual, useModulosDaLoja, useSouDonoDaLoja } from '../layouts/contextoBarraca'
 import { acaoDeEstorno } from '../lib/estornoPedido'
 import { useTheme } from '../hooks/useTheme'
@@ -21,7 +20,6 @@ import {
   pedidoTemItemSelecionado,
 } from '../lib/relatorio'
 import { useOcultarAoRolar } from '../hooks/useOcultarAoRolar'
-import { useAssinaturaBarraca } from '../hooks/useAssinaturaBarraca'
 import type { TipoFiltroRelatorio } from '../lib/relatorio'
 import { GateSenhaAdmin } from '../components/GateSenhaAdmin'
 import { BotaoAvisarCliente } from '../components/BotaoAvisarCliente'
@@ -595,14 +593,6 @@ export function Historico() {
   const { tema, alternarTema } = useTheme()
   const escuro = tema === 'escuro'
 
-  // Plano Essencial (trial e assinantes antigos): histórico de 7 dias e sem exportar.
-  // 'ponto' (plano único) e 'pro' liberam tudo.
-  const { assinatura } = useAssinaturaBarraca(barraca.slug)
-  const planoEssencial = assinatura?.plano === 'essencial'
-  const periodosDisponiveis = planoEssencial
-    ? PERIODOS.filter((p) => p.valor !== 'mes' && p.valor !== 'intervalo')
-    : PERIODOS
-
   const [pedidos, setPedidos] = useState<PedidoComItens[]>([])
   const [carregando, setCarregando] = useState(true)
   const [erro, setErro] = useState<string | null>(null)
@@ -642,19 +632,12 @@ export function Historico() {
   const [erroExclusao, setErroExclusao] = useState<string | null>(null)
   const [exportando, setExportando] = useState(false)
 
-  // Derivado, não guardado em state: cobre o período rebaixar sozinho se a
-  // assinatura ainda estava carregando quando o usuário escolheu Mês/
-  // Período (só possível nessa janela, já que periodosDisponiveis já
-  // esconde essas opções assim que planoEssencial é true).
-  const periodoEfetivo =
-    planoEssencial && (periodo === 'mes' || periodo === 'intervalo') ? '7dias' : periodo
-
   useEffect(() => {
     let cancelado = false
     setCarregando(true)
     setErro(null)
 
-    const intervalo = calcularIntervalosRelatorio({ tipo: periodoEfetivo, dataInicio, dataFim }).atual
+    const intervalo = calcularIntervalosRelatorio({ tipo: periodo, dataInicio, dataFim }).atual
 
     supabase
       .from('pedidos')
@@ -681,7 +664,7 @@ export function Historico() {
     return () => {
       cancelado = true
     }
-  }, [barraca.id, periodoEfetivo, dataInicio, dataFim])
+  }, [barraca.id, periodo, dataInicio, dataFim])
 
   useEffect(() => {
     let cancelado = false
@@ -739,7 +722,7 @@ export function Historico() {
     Boolean,
   ).length
 
-  const intervaloAtual = calcularIntervalosRelatorio({ tipo: periodoEfetivo, dataInicio, dataFim }).atual
+  const intervaloAtual = calcularIntervalosRelatorio({ tipo: periodo, dataInicio, dataFim }).atual
 
   function metodoDefinido(pedidoId: string, metodo: string) {
     setPedidos((atual) => atual.map((p) => (p.id === pedidoId ? { ...p, metodo_pagamento: metodo } : p)))
@@ -862,9 +845,8 @@ export function Historico() {
                 className="max-[479px]:h-11"
                 icon={<Icone nome="download" size={16} />}
                 onClick={exportarPlanilha}
-                disabled={pedidosExibidos.length === 0 || planoEssencial}
+                disabled={pedidosExibidos.length === 0}
                 loading={exportando}
-                title={planoEssencial ? 'Exportar relatórios é exclusivo do plano Pro' : undefined}
               >
                 <span className="max-[479px]:sr-only">Exportar</span>
               </Button>
@@ -883,12 +865,12 @@ export function Historico() {
           <div className="overflow-hidden">
             <div className="mt-3 flex items-center gap-2">
               <select
-                value={periodoEfetivo}
+                value={periodo}
                 onChange={(e) => setPeriodo(e.target.value as TipoFiltroRelatorio)}
                 aria-label="Período do histórico"
                 className="h-11 shrink-0 rounded-mesa-sm border-[1.5px] border-mesa-border-default bg-mesa-surface px-2 text-sm text-mesa-text-primary outline-none focus:border-mesa-orange-500"
               >
-                {periodosDisponiveis.map((p) => (
+                {PERIODOS.map((p) => (
                   <option key={p.valor} value={p.valor}>
                     {p.rotulo}
                   </option>
@@ -928,18 +910,13 @@ export function Historico() {
         <div className="mt-4">
           <SegmentedControl
             aria-label="Período do histórico"
-            items={periodosDisponiveis.map((p) => ({ label: p.rotulo }))}
-            activeIndex={periodosDisponiveis.findIndex((p) => p.valor === periodo)}
-            onChange={(indice) => setPeriodo(periodosDisponiveis[indice].valor)}
+            items={PERIODOS.map((p) => ({ label: p.rotulo }))}
+            activeIndex={PERIODOS.findIndex((p) => p.valor === periodo)}
+            onChange={(indice) => setPeriodo(PERIODOS[indice].valor)}
           />
-          {planoEssencial && !ehAppIOS() && (
-            <p className="mt-1.5 text-xs text-mesa-text-tertiary">
-              Plano Essencial mostra até 7 dias — o Pro libera o histórico completo.
-            </p>
-          )}
         </div>
 
-        {periodoEfetivo === 'intervalo' && (
+        {periodo === 'intervalo' && (
           <div className="mt-3 flex items-center gap-2">
             <input
               type="date"
