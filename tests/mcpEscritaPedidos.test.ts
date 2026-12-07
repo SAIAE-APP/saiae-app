@@ -42,7 +42,14 @@ before(async () => {
     create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('test.uid', true), '')::uuid $$;
     create schema extensions;
     grant usage on schema public to authenticated, anon, service_role;
-    create table public.barracas (id uuid primary key, nome text, fuso text not null default 'America/Sao_Paulo', cupons_habilitado boolean not null default false);
+    create table public.barracas (id uuid primary key, nome text, fuso text not null default 'America/Sao_Paulo', cupons_habilitado boolean not null default false,
+      modos_atendimento text[] not null default array['mesa','balcao','retirada'], taxa_entrega_habilitada boolean not null default false,
+      taxa_entrega_centavos integer not null default 0, taxa_entrega_editavel boolean not null default true, entrega_bairro_nao_listado text not null default 'taxa_padrao');
+    create table public.taxas_entrega_bairro (id uuid primary key default gen_random_uuid(), barraca_id uuid not null, bairro text not null,
+      bairro_normalizado text not null, valor_centavos integer not null, ativo boolean not null default true, unique (barraca_id, bairro_normalizado));
+    create function public.normalizar_bairro(p text) returns text language sql immutable as 'select lower(btrim(coalesce(p, '''')))';
+    create table public.horarios_funcionamento (barraca_id uuid not null, dia_semana smallint not null, aberto boolean not null default false,
+      hora_abertura time, hora_fechamento time, unique (barraca_id, dia_semana));
     create table public.usuarios_barracas (barraca_id uuid, usuario_id uuid, papel text);
     create function public.usuario_tem_acesso_barraca(b uuid) returns boolean language sql stable as
       $$ select exists (select 1 from public.usuarios_barracas where barraca_id = b and usuario_id = auth.uid()) $$;
@@ -50,7 +57,8 @@ before(async () => {
     create table public.itens (id uuid primary key default gen_random_uuid(), barraca_id uuid not null references public.barracas(id), nome text not null,
       preco_centavos integer not null default 0, preco_aberto boolean not null default false, esgotado boolean not null default false,
       categoria_id uuid, descricao text, popular boolean not null default false, ativo boolean not null default true, ordem integer not null default 0, foto_url text);
-    create table public.cupons (id uuid primary key default gen_random_uuid(), barraca_id uuid, codigo text);
+    create table public.cupons (id uuid primary key default gen_random_uuid(), barraca_id uuid, codigo text, tipo text, valor integer,
+      ativo boolean not null default false, fim_em timestamptz, limite_usos integer, pedido_minimo_centavos integer not null default 0);
     create table public.pedidos (id uuid primary key default gen_random_uuid(), barraca_id uuid not null, senha integer, status text not null default 'a_fazer',
       criado_em timestamptz not null default now(), viagem boolean not null default false, tipo_atendimento text, comanda_id uuid,
       metodo_pagamento text, metodo_definido_em timestamptz, metodo_definido_por uuid, nfce_chave text, nfce_status text,
@@ -75,6 +83,7 @@ before(async () => {
     '20261206150000_desconto_manual_e_cliente_chegou.sql',
     '20261207100000_mcp_escrita_pedidos.sql',
     '20261207110000_mcp_escrita_cardapio.sql',
+    '20261207120000_mcp_escrita_configuracoes.sql',
   ]) {
     await db.exec(sql(m))
   }
@@ -197,5 +206,43 @@ describe('mcp escrita: cardápio', () => {
   test('não ativa item sem preço', async () => {
     const r = await um(`insert into public.itens (barraca_id, nome, ativo) values ('${BARRACA}', 'Exemplo', false) returning id`)
     assert.equal((await criar('item_editar', { item_id: r.id, ativo: true })).estado, 'sem_preco')
+  })
+})
+
+describe('mcp escrita: configurações', () => {
+  const ler = () => rpc('service_role', 'public.mcp_configuracoes($1)', [TOKEN])
+
+  test('taxa padrão, bairro, modos e horário gravam só depois de aprovados e aparecem na leitura', async () => {
+    assert.equal((await executar('taxa_entrega', { habilitada: true, valor_centavos: 700 })).estado, 'ok')
+    assert.equal((await criar('taxa_entrega', { valor_centavos: 700 })).estado, 'sem_mudanca')
+    assert.equal((await criar('taxa_bairro', { bairro: 'Centro' })).estado, 'valor_obrigatorio')
+    assert.equal((await executar('taxa_bairro', { bairro: 'Centro', valor_centavos: 500 })).estado, 'ok')
+    assert.equal((await executar('taxa_bairro', { bairro: ' CENTRO ', ativo: false })).estado, 'ok')
+    assert.equal((await criar('modos', { modos: [] })).estado, 'modos_invalidos')
+    assert.equal((await criar('modos', { modos: ['drive'] })).estado, 'modos_invalidos')
+    assert.equal((await executar('modos', { modos: ['entrega', 'retirada'] })).estado, 'ok')
+    assert.equal((await criar('horario', { dias: [1], aberto: true, abertura: '25:00', fechamento: '14:00' })).estado, 'hora_invalida')
+    assert.equal((await criar('horario', { dias: [7], aberto: false })).estado, 'dados_invalidos')
+    assert.equal((await executar('horario', { dias: [1, 2], aberto: true, abertura: '11:00', fechamento: '14:30' })).estado, 'ok')
+    assert.equal((await executar('horario', { dias: [2], aberto: false })).estado, 'ok')
+    const c = await ler()
+    assert.deepEqual(c.modos_atendimento, ['retirada', 'entrega'])
+    assert.deepEqual(c.taxa_entrega, { habilitada: true, valor_centavos: 700, editavel_no_pedido: true, bairro_nao_listado: 'taxa_padrao' })
+    assert.deepEqual(c.bairros, [{ bairro: 'Centro', valor_centavos: 500, ativo: false }])
+    assert.deepEqual(c.horarios, [
+      { dia: 1, aberto: true, abertura: '11:00', fechamento: '14:30' },
+      { dia: 2, aberto: false, abertura: null, fechamento: null },
+    ])
+  })
+
+  test('cupom: liga, avisa que a barraca está com cupons desligados e não liga vencido', async () => {
+    await db.exec(`insert into public.cupons (barraca_id, codigo, tipo, valor, fim_em) values
+      ('${BARRACA}', 'DEZ', 'percentual', 10, null), ('${BARRACA}', 'VELHO', 'fixo', 500, now() - interval '1 day')`)
+    assert.equal((await criar('cupom_ligar', { codigo: 'velho', ativo: true })).estado, 'cupom_vencido')
+    const c = await criar('cupom_ligar', { codigo: 'dez', ativo: true })
+    assert.match(c.resumo as string, /LIGAR o cupom DEZ \(10% de desconto\)\. Atenção/)
+    await decidir(c.proposta_id)
+    assert.equal((await aplicar(c.proposta_id, 'cupom_ligar')).estado, 'ok')
+    assert.equal((await um(`select ativo from public.cupons where codigo = 'DEZ'`)).ativo, true)
   })
 })

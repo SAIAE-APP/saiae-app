@@ -331,6 +331,15 @@ describe('mcp-saiae', () => {
     assert.deepEqual(await enviados('salvar_categoria', { nome: 'Pratos' }), ['categoria', { nome: 'Pratos' }])
   })
 
+  test('configurações: leitura direta e escrita pelo tipo certo', async () => {
+    const m = montar({ respostas: { mcp_configuracoes: { estado: 'ok', modos_atendimento: ['mesa'] }, mcp_acao_criar: { estado: 'ok', proposta_id: '11111111-1111-4111-8111-111111111111', resumo: 'r' } } })
+    assert.deepEqual(JSON.parse((await m.ferramenta('ver_configuracoes', {})).texto), { modos_atendimento: ['mesa'] })
+    for (const [nome, tipo] of [['configurar_taxa_entrega', 'taxa_entrega'], ['salvar_taxa_bairro', 'taxa_bairro'], ['definir_horario', 'horario'], ['definir_modos_atendimento', 'modos'], ['ligar_cupom', 'cupom_ligar']]) {
+      await m.ferramenta(nome, {})
+      assert.equal(m.rpcs.at(-1)!.args.p_tipo, tipo)
+    }
+  })
+
   test('ferramenta desconhecida: erro JSON-RPC', async () => {
     const r = await montar().ferramenta('apagar_tudo', {})
     assert.equal((r as { rpc?: { code: number } }).rpc?.code, -32602)
