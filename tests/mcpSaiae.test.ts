@@ -299,6 +299,26 @@ describe('mcp-saiae', () => {
     assert.equal((await ruim.ferramenta('listar_pedidos', { canal: 'pf' })).erro, true)
   })
 
+  test('escrita de pedidos e clientes: propõe sem aplicar, aplica por proposta_id e traduz recusas', async () => {
+    const id = '11111111-1111-4111-8111-111111111111'
+    const m = montar({
+      respostas: {
+        mcp_acao_criar: { estado: 'ok', proposta_id: id, resumo: 'Pedido 3: desconto' },
+        mcp_acao_aplicar: { estado: 'ok', tipo: 'desconto', resumo: 'Pedido 3: desconto' },
+      },
+    })
+    const p = await m.ferramenta('aplicar_desconto_pedido', { senha: 3, desconto_centavos: 500, barraca_id: 'x' })
+    assert.match(p.texto, /PROPOSTA criada, nada foi alterado: Pedido 3: desconto/)
+    assert.deepEqual(m.rpcs.at(-1), { nome: 'mcp_acao_criar', args: { p_token_id: 't1', p_tipo: 'desconto', p_dados: { senha: 3, data: null, centavos: 500, motivo: null } } })
+    assert.ok(!m.rpcs.some((r) => r.nome === 'mcp_acao_aplicar'))
+    assert.equal((await m.ferramenta('aplicar_desconto_pedido', { proposta_id: id })).texto, 'Feito. Pedido 3: desconto.')
+    assert.deepEqual(m.rpcs.at(-1), { nome: 'mcp_acao_aplicar', args: { p_token_id: 't1', p_proposta_id: id, p_tipo_esperado: 'desconto' } })
+    const recusa = montar({ respostas: { mcp_acao_criar: { estado: 'nao_e_retirada' } } })
+    const r = await recusa.ferramenta('marcar_cliente_chegou', { senha: 3 })
+    assert.equal(r.erro, true)
+    assert.match(r.texto, /retirada/)
+  })
+
   test('ferramenta desconhecida: erro JSON-RPC', async () => {
     const r = await montar().ferramenta('apagar_tudo', {})
     assert.equal((r as { rpc?: { code: number } }).rpc?.code, -32602)
