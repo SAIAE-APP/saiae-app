@@ -21,6 +21,7 @@ type Token = {
 }
 type ItemDaLista = { categoria: string | null; nome: string; preco_centavos: number; descricao: string | null }
 type Payload = {
+  resumo?: string
   // esgotado e estoque
   de?: boolean
   para?: boolean
@@ -47,7 +48,7 @@ type Payload = {
 }
 type Proposta = {
   id: string
-  tipo: 'preco' | 'esgotado' | 'estoque' | 'cupom' | 'foto' | 'cardapio'
+  tipo: 'preco' | 'esgotado' | 'estoque' | 'cupom' | 'foto' | 'cardapio' | 'chegou' | 'desconto' | 'pagamento' | 'cliente'
   item_nome: string | null
   preco_de: number | null
   preco_para: number | null
@@ -63,6 +64,8 @@ const reais = (centavos: number) => (centavos / 100).toLocaleString('pt-BR', { s
 const diaBr = (iso: string) => iso.split('-').reverse().join('/')
 /** Descreve a mudança proposta em português, por tipo de ação. */
 function descreverProposta(p: Proposta): React.ReactNode {
+  // Ações sobre pedidos e clientes já vêm descritas pelo banco.
+  if (p.payload?.resumo) return p.payload.resumo
   if (p.tipo === 'cupom') {
     const c = p.payload ?? {}
     const condicoes = [
