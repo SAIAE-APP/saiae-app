@@ -285,9 +285,12 @@ function criarHandlerInterno(deps: DependenciasNfce) {
   // antes da migration do cashback (coluna ausente = erro ignorado = 0).
   const { data: cashbackRow } = await supabase.from('pedidos').select('cashback_usado_centavos').eq('id', pedidoId).maybeSingle()
   const cashbackUsadoCentavos = Math.max(0, Math.floor(Number((cashbackRow as { cashback_usado_centavos?: number } | null)?.cashback_usado_centavos ?? 0)))
+  // Desconto manual do balcão: também rateado entre os itens. Lido à parte (coluna ausente antes da migration = 0).
+  const { data: manualRow } = await supabase.from('pedidos').select('desconto_manual_centavos').eq('id', pedidoId).maybeSingle()
+  const descontoManualCentavos = Math.max(0, Math.floor(Number((manualRow as { desconto_manual_centavos?: number } | null)?.desconto_manual_centavos ?? 0)))
   let descontoNotaCentavos: number
   try {
-    descontoNotaCentavos = descontoTotalNfceCentavos(descontoCupomCentavos, cashbackUsadoCentavos)
+    descontoNotaCentavos = descontoTotalNfceCentavos(descontoCupomCentavos, cashbackUsadoCentavos, descontoManualCentavos)
   } catch {
     // Pedido com cupom E saldo contradiz a regra de um benefício: não emitir nota com desconto duvidoso.
     return jsonResponse({ erro: 'Pedido com cupom e saldo ao mesmo tempo. Fale com o suporte antes de emitir a nota.' }, 422)

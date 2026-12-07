@@ -294,6 +294,11 @@ export type Pedido = {
   cupom_id?: string | null
   cupom_codigo?: string | null
   desconto_cupom_centavos?: number
+  /** Desconto dado pelo operador no balcão (migration 20261206150000), À PARTE dos itens; motivo opcional. */
+  desconto_manual_centavos?: number
+  desconto_manual_motivo?: string | null
+  /** O operador marcou "está aqui" (retirada): o cliente chegou à loja. */
+  cliente_chegou_em?: string | null
   /** Cashback (cópia na hora da venda): saldo usado como desconto nos itens e saldo gerado pelo pedido. À PARTE dos itens. */
   cashback_usado_centavos?: number
   cashback_gerado_centavos?: number

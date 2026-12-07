@@ -476,6 +476,23 @@ export function PainelRelatorio({
         </SecaoRelatorio>
       )}
 
+      {atual.descontosManuais.quantidade > 0 && (
+        <SecaoRelatorio titulo="Descontos dados no balcão" icone="receipt_long">
+          <p className="text-sm text-mesa-text-secondary">
+            Descontos do operador:{' '}
+            <strong className="font-mesa-display text-mesa-text-primary">{formatarPrecoBR(atual.descontosManuais.valor)}</strong>{' '}
+            em {atual.descontosManuais.quantidade} pedido{atual.descontosManuais.quantidade === 1 ? '' : 's'}. Ficam à parte: o
+            faturamento acima é a soma dos itens.
+          </p>
+          <p className="mt-2 text-sm text-mesa-text-secondary">
+            Recebido nos itens (faturamento − descontos):{' '}
+            <strong className="font-mesa-display text-mesa-text-primary">
+              {formatarPrecoBR(recebidoNosItensCentavos(atual.totalBruto, atual.descontosCupom.valor + atual.descontosManuais.valor, atual.cashbackUsado.valor))}
+            </strong>
+          </p>
+        </SecaoRelatorio>
+      )}
+
       {(atual.cashbackUsado.quantidade > 0 || temMovimentoCashback(atual.cashbackResumo)) && (
         <SecaoRelatorio titulo="Cashback" icone="paid">
           {atual.cashbackResumo && (

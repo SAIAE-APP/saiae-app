@@ -1,5 +1,6 @@
 import { calcularOpcoesVendidas, type OpcaoVendida } from '../lib/opcoesRelatorio'
 import { calcularDescontosCupom, type DescontosCupom } from '../lib/descontosCupom'
+import { calcularDescontosManuais, type DescontosManuais } from '../lib/descontoManual'
 import { calcularCashbackUsado, type CashbackUsado } from '../lib/descontosCashback'
 import type { ResumoCashback } from '../lib/cashbackResumo'
 import { carregarResumoCashback } from '../lib/cashbackResumoDados'
@@ -53,6 +54,7 @@ export type AgregadosRelatorio = {
   maisVendidos: ItemMaisVendido[]
   opcoesVendidas: OpcaoVendida[]
   descontosCupom: DescontosCupom
+  descontosManuais: DescontosManuais
   /** Saldo de cashback usado nos pedidos do período (À PARTE dos itens, como o cupom). */
   cashbackUsado: CashbackUsado
   /** Resumo do razão (`cashback_resumo`); null = banco sem a função, sem acesso ou falha (nunca derruba o relatório). */
@@ -150,6 +152,7 @@ function agregar(
     maisVendidos: calcularMaisVendidos(pedidos),
     opcoesVendidas: calcularOpcoesVendidas(pedidos),
     descontosCupom: calcularDescontosCupom(pedidos),
+    descontosManuais: calcularDescontosManuais(pedidos),
     cashbackUsado: calcularCashbackUsado(pedidos),
     cashbackResumo,
     taxaServico,
