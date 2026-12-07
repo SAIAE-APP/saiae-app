@@ -49,7 +49,7 @@ before(async () => {
     create table public.categorias (id uuid primary key default gen_random_uuid(), barraca_id uuid, nome text not null, ordem integer not null default 0);
     create table public.itens (id uuid primary key default gen_random_uuid(), barraca_id uuid not null references public.barracas(id), nome text not null,
       preco_centavos integer not null default 0, preco_aberto boolean not null default false, esgotado boolean not null default false,
-      categoria_id uuid, descricao text, ativo boolean not null default true, ordem integer not null default 0, foto_url text);
+      categoria_id uuid, descricao text, popular boolean not null default false, ativo boolean not null default true, ordem integer not null default 0, foto_url text);
     create table public.cupons (id uuid primary key default gen_random_uuid(), barraca_id uuid, codigo text);
     create table public.pedidos (id uuid primary key default gen_random_uuid(), barraca_id uuid not null, senha integer, status text not null default 'a_fazer',
       criado_em timestamptz not null default now(), viagem boolean not null default false, tipo_atendimento text, comanda_id uuid,
@@ -74,6 +74,7 @@ before(async () => {
     '20261202100000_mcp_modo_direto.sql',
     '20261206150000_desconto_manual_e_cliente_chegou.sql',
     '20261207100000_mcp_escrita_pedidos.sql',
+    '20261207110000_mcp_escrita_cardapio.sql',
   ]) {
     await db.exec(sql(m))
   }
@@ -160,5 +161,41 @@ describe('mcp escrita: pedidos e clientes', () => {
     for (const papel of ['anon', 'authenticated'] as const) {
       await assert.rejects(rpc(papel, 'public.mcp_acao_criar($1, $2, $3::jsonb)', [TOKEN, 'chegou', '{}']), /permission denied/)
     }
+  })
+})
+
+describe('mcp escrita: cardápio', () => {
+  test('categoria: cria, renomeia e não duplica', async () => {
+    assert.equal((await executar('categoria', { nome: 'Pratos' })).estado, 'ok')
+    assert.equal((await criar('categoria', { nome: 'PRATOS' })).estado, 'categoria_existe')
+    assert.equal((await criar('categoria', { nome: 'X', categoria_atual: 'nada' })).estado, 'categoria_nao_encontrada')
+    assert.equal((await executar('categoria', { categoria_atual: 'pratos', nome: 'PF' })).estado, 'ok')
+    assert.equal((await um(`select string_agg(nome, ',') as n from public.categorias`)).n, 'PF')
+  })
+
+  test('item: cria, edita só o informado e invalida proposta velha', async () => {
+    assert.equal((await criar('item_criar', { nome: 'Frango', preco_centavos: 0 })).estado, 'preco_invalido')
+    assert.equal((await criar('item_criar', { nome: 'Frango', preco_centavos: 2500, categoria: 'Bebidas' })).estado, 'categoria_nao_encontrada')
+    assert.equal((await executar('item_criar', { nome: 'Frango', preco_centavos: 2500, categoria: 'pf', descricao: 'Com salada' })).estado, 'ok')
+    assert.equal((await criar('item_criar', { nome: 'frango', preco_centavos: 900, categoria: 'PF' })).estado, 'item_existe')
+    const item = () => um(`select id, nome, preco_centavos, descricao, ativo, popular, categoria_id from public.itens where preco_centavos = 2500`)
+    const id = (await item()).id as string
+
+    const velha = await criar('item_editar', { item_id: id, ativo: false })
+    await decidir(velha.proposta_id)
+    await db.exec(`update public.itens set nome = 'Frango grelhado' where id = '${id}'`)
+    assert.equal((await aplicar(velha.proposta_id, 'item_editar')).estado, 'item_mudou')
+    assert.equal((await item()).ativo, true)
+
+    assert.equal((await executar('item_editar', { item_id: id, popular: true, descricao: '', categoria: '' })).estado, 'ok')
+    const depois = await item()
+    assert.deepEqual([depois.nome, depois.popular, depois.descricao, depois.categoria_id, depois.ativo], ['Frango grelhado', true, null, null, true])
+    assert.equal((await criar('item_editar', { item_id: id, popular: true })).estado, 'sem_mudanca')
+    assert.equal((await criar('item_editar', { item_id: 'x', popular: true })).estado, 'item_nao_encontrado')
+  })
+
+  test('não ativa item sem preço', async () => {
+    const r = await um(`insert into public.itens (barraca_id, nome, ativo) values ('${BARRACA}', 'Exemplo', false) returning id`)
+    assert.equal((await criar('item_editar', { item_id: r.id, ativo: true })).estado, 'sem_preco')
   })
 })
