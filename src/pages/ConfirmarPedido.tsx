@@ -9,6 +9,7 @@ import { enfileirar } from '../lib/fila'
 import { contatoMarketingDoPedido } from '../lib/contatoMarketing'
 import { Checkbox } from '../components/ui/Checkbox'
 import { filtrarEntradaPreco, formatarPrecoBR, reaisParaCentavos } from '../lib/preco'
+import { calcularDescontoManual, type ModoDesconto } from '../lib/descontoManual'
 import { configTaxaEntrega, normalizarTelefone, validarDadosEntrega, type DadosEntrega } from '../lib/entrega'
 import { ICONE_MODO, ROTULO_MODO } from '../lib/atendimento'
 import { configBairrosDaBarraca, normalizarBairro, taxaDoBairro } from '../lib/bairros'
@@ -28,6 +29,7 @@ import { BotaoHome } from '../components/ui/BotaoHome'
 import { BottomSheet } from '../components/ui/BottomSheet'
 import { Button } from '../components/ui/Button'
 import { Card } from '../components/ui/Card'
+import { Chip } from '../components/ui/Chip'
 import { FormularioEntrega } from '../components/FormularioEntrega'
 import { Icone } from '../components/ui/Icone'
 import { Input } from '../components/ui/Input'
@@ -188,6 +190,9 @@ export function ConfirmarPedido() {
   const [aceitaPromocoes, setAceitaPromocoes] = useState(() => estado?.aceitaPromocoes ?? false)
   // Valor digitado à mão (taxa editável); null = segue a taxa do bairro.
   const [taxaEditada, setTaxaEditada] = useState<string | null>(null)
+  const [modoDesconto, setModoDesconto] = useState<ModoDesconto>('reais')
+  const [descontoTexto, setDescontoTexto] = useState('')
+  const [descontoMotivo, setDescontoMotivo] = useState('')
   const [mostrarErrosEntrega, setMostrarErrosEntrega] = useState(false)
   const [enviando, setEnviando] = useState(false)
   const [confirmandoDescarte, setConfirmandoDescarte] = useState(false)
@@ -244,7 +249,9 @@ export function ConfirmarPedido() {
   const taxaCentavos = !cobraTaxa ? 0 : configTaxa.editavel ? reaisParaCentavos(taxaTexto) : taxaSugerida
   const bairroForaDaLista =
     ehEntrega && entrega.bairro.trim() !== '' && bairrosTaxa.length > 0 && taxaBairro.origem !== 'bairro'
-  const totalComTaxa = totalCentavos + taxaCentavos
+  // Desconto manual: só sobre os itens, nunca sobre a taxa de entrega; não existe na comanda aberta (cobrada no fechamento).
+  const descontoCentavos = modoComanda ? 0 : calcularDescontoManual(modoDesconto, descontoTexto, totalCentavos)
+  const totalComTaxa = totalCentavos - descontoCentavos + taxaCentavos
 
   function alternarEntregaDireta(itemId: string) {
     setEntregaDireta((atual) => ({ ...atual, [itemId]: !atual[itemId] }))
@@ -318,6 +325,8 @@ export function ConfirmarPedido() {
       p_client_uuid: clientUuidRef.current,
       p_metodo_pagamento: metodoSelecionado,
       p_itens: itensPedido,
+      // Fora do RPC: a fila grava o desconto depois do criar_pedido. Sem desconto a chave não vai (payload igual ao de antes).
+      ...(descontoCentavos > 0 ? { desconto_manual: { centavos: descontoCentavos, motivo: descontoMotivo.trim() || null } } : {}),
       // Só pedido de Entrega leva estes campos: os demais seguem com o mesmo
       // formato de antes (e a criar_pedido sem v6 no banco continua servindo).
       // Nome opcional: só vai no payload quando preenchido (pedido sem nome
@@ -539,11 +548,39 @@ export function ConfirmarPedido() {
           </Card>
         )}
 
+        {!modoComanda && totalCentavos > 0 && (
+          <Card className="mt-4">
+            <h2 className="mb-2 flex items-center gap-1.5 font-mesa-sans text-xs font-semibold uppercase tracking-wider text-mesa-text-secondary">
+              <Icone nome="payments" size={14} />
+              Desconto (opcional)
+            </h2>
+            <div className="mb-2 flex gap-2">
+              <Chip checked={modoDesconto === 'reais'} onClick={() => setModoDesconto('reais')}>R$</Chip>
+              <Chip checked={modoDesconto === 'percentual'} onClick={() => setModoDesconto('percentual')}>%</Chip>
+            </div>
+            <Input
+              label={modoDesconto === 'reais' ? 'Valor do desconto' : 'Percentual do desconto'}
+              inputMode="decimal"
+              value={descontoTexto}
+              onChange={(e) => setDescontoTexto(modoDesconto === 'reais' ? filtrarEntradaPreco(e.target.value) : e.target.value.replace(/[^0-9,.]/g, ''))}
+            />
+            {descontoCentavos > 0 && (
+              <Input className="mt-2" label="Motivo (opcional)" maxLength={120} value={descontoMotivo} onChange={(e) => setDescontoMotivo(e.target.value)} />
+            )}
+          </Card>
+        )}
+
         <div className="mt-4 rounded-mesa-lg bg-mesa-neutral-100 px-5 py-4 dark:bg-mesa-neutral-800">
-          {cobraTaxa && (
+          {(cobraTaxa || descontoCentavos > 0) && (
             <div className="mb-2 flex items-center justify-between text-sm text-mesa-text-secondary">
               <span>Itens</span>
               <span>{formatarPrecoBR(totalCentavos)}</span>
+            </div>
+          )}
+          {descontoCentavos > 0 && (
+            <div className="mb-2 flex items-center justify-between text-sm text-mesa-text-secondary">
+              <span>Desconto</span>
+              <span>−{formatarPrecoBR(descontoCentavos)}</span>
             </div>
           )}
           {cobraTaxa && (

@@ -67,7 +67,7 @@ before(async () => {
       criado_em timestamptz not null default now(), metodo_pagamento text, taxa_entrega_centavos integer default 0, desconto_cupom_centavos integer default 0,
       senha integer, mesa text, viagem boolean not null default false, tipo_atendimento text,
       pronto_em timestamptz, saiu_entrega_em timestamptz, entregue_em timestamptz,
-      cliente_nome text, cliente_telefone text, entrega_nome text, entrega_telefone text, entrega_bairro text);
+      cliente_nome text, cliente_telefone text, entrega_nome text, entrega_telefone text, entrega_bairro text, cashback_usado_centavos integer not null default 0);
     create table public.itens_do_pedido (
       id uuid primary key default gen_random_uuid(), pedido_id uuid, barraca_id uuid, item_id uuid, nome_item text,
       quantidade integer not null default 1, preco_centavos_unitario integer not null default 0, removido boolean not null default false);
@@ -82,6 +82,8 @@ before(async () => {
   await db.exec(sql('20261206110000_mcp_resumo_vendas_periodo.sql'))
   await db.exec(sql('20261206120000_mcp_resumo_vendas_nome_item.sql'))
   await db.exec(sql('20261206140000_mcp_relatorios_operacionais.sql'))
+  await db.exec(sql('20261206150000_desconto_manual_e_cliente_chegou.sql'))
+  await db.exec(sql('20261206160000_mcp_listar_pedidos_desconto_chegou.sql'))
   await db.exec(`
     insert into public.itens (id, barraca_id, nome, preco_centavos, preco_aberto, esgotado) values
       ('${POKE}', '${BARRACA}', 'Poke', 3800, false, false),
@@ -413,6 +415,32 @@ describe('mcp relatórios operacionais', () => {
     assert.equal((pag.pedidos as unknown[]).length, 1)
     assert.equal((await q(`public.mcp_listar_pedidos('${TOKEN}', null, null, 'pf')`)).estado, 'canal_invalido')
     assert.equal((await q(`public.mcp_listar_pedidos('${TOKEN}', '2020-01-01'::date, null)`)).estado, 'periodo_invalido')
+  })
+
+  test('desconto manual e cliente chegou: aparecem no listar_pedidos; trigger limita aos itens e zera com cupom ou cashback', async () => {
+    const pid = async (senha: number) =>
+      (await db.query<{ id: string }>(`select id from public.pedidos where senha = ${senha} and barraca_id = '${BARRACA}'`)).rows[0].id
+    const manual = async (id: string) =>
+      (await db.query<{ d: number }>(`select desconto_manual_centavos as d from public.pedidos where id = '${id}'`)).rows[0].d
+    const retirada = await pid(2) // 1 Sushi de R$ 50,00, sem cupom
+    await db.exec(`update public.pedidos set desconto_manual_centavos = 999999, desconto_manual_motivo = 'Cliente antigo', cliente_chegou_em = now() where id = '${retirada}'`)
+    assert.equal(await manual(retirada), 5000)
+    const r = await q(`public.mcp_listar_pedidos('${TOKEN}', '${dia}'::date, null, 'retirada')`)
+    const p = (r.pedidos as Array<Record<string, unknown>>)[0]
+    assert.equal(p.desconto_manual_centavos, 5000)
+    assert.equal(p.desconto_manual_motivo, 'Cliente antigo')
+    assert.ok(p.cliente_chegou_em)
+    assert.equal(p.total_centavos, 0)
+    // pedido que já tem cupom: o desconto manual é zerado
+    const comCupom = await pid(1)
+    await db.exec(`update public.pedidos set desconto_manual_centavos = 100 where id = '${comCupom}'`)
+    assert.equal(await manual(comCupom), 0)
+    // pedido com cashback: idem
+    const balcao = await pid(3)
+    await db.exec(`update public.pedidos set cashback_usado_centavos = 50 where id = '${balcao}'`)
+    await db.exec(`update public.pedidos set desconto_manual_centavos = 200 where id = '${balcao}'`)
+    assert.equal(await manual(balcao), 0)
+    await db.exec(`update public.pedidos set cashback_usado_centavos = 0, desconto_manual_centavos = 0 where id in ('${balcao}', '${retirada}')`)
   })
 
   test('relatorio_operacional: canal, categoria, hora, bairro e clientes novos x recorrentes', async () => {

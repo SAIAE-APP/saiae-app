@@ -29,6 +29,7 @@ type PedidoComValores = {
   itens_do_pedido: { preco_centavos_unitario: number; quantidade: number; removido?: boolean | null }[]
   taxa_entrega_centavos?: number | null
   desconto_cupom_centavos?: number | null
+  desconto_manual_centavos?: number | null
 }
 
 /** Total que o cliente paga: itens ativos + taxa de entrega − desconto de cupom (nunca negativo). */
@@ -36,7 +37,7 @@ export function totalAPagarCentavos(pedido: PedidoComValores): number {
   const itens = pedido.itens_do_pedido
     .filter((i) => !i.removido)
     .reduce((soma, i) => soma + i.preco_centavos_unitario * i.quantidade, 0)
-  return Math.max(0, itens + Math.max(0, pedido.taxa_entrega_centavos ?? 0) - Math.max(0, pedido.desconto_cupom_centavos ?? 0))
+  return Math.max(0, itens + Math.max(0, pedido.taxa_entrega_centavos ?? 0) - Math.max(0, pedido.desconto_cupom_centavos ?? 0) - Math.max(0, pedido.desconto_manual_centavos ?? 0))
 }
 
 /** Troco de quem pagou em dinheiro (só informativo): null se não informou ou pagou menos que o total. */

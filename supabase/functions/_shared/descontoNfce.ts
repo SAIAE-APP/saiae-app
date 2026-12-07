@@ -37,11 +37,12 @@ export function totalDaNotaCentavos(brutosCentavos: number[], descontoCentavos: 
  * Desconto total da nota: cupom OU saldo de cashback (SUPOSIÇÃO-CASHBACK-4, um benefício por pedido). O saldo
  * usado é tratado como o cupom: rateado entre os itens. Lança RangeError se os dois forem maiores que zero.
  */
-export function descontoTotalNfceCentavos(cupomCentavos: number, cashbackCentavos: number): number {
+export function descontoTotalNfceCentavos(cupomCentavos: number, cashbackCentavos: number, manualCentavos = 0): number {
   const cupom = Math.max(0, Math.floor(cupomCentavos))
   const cashback = Math.max(0, Math.floor(cashbackCentavos))
   if (cupom > 0 && cashback > 0) throw new RangeError('cupom e saldo não somam: um benefício por pedido')
-  return cupom + cashback
+  // Desconto manual do balcão (operador): o servidor já o zera quando há cupom ou cashback, então só soma aqui.
+  return cupom + cashback + Math.max(0, Math.floor(manualCentavos))
 }
 
 export const MENSAGEM_PEDIDO_GRATIS =

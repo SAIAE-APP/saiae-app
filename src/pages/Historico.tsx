@@ -43,6 +43,7 @@ import { ambienteDaNota, cpfValido, formatarCpf, mensagemErroEmissao, podeMostra
 import { temModulo } from '../lib/modulos'
 import { nomeComOpcoes } from '../lib/opcoes'
 import { textoCupomDoPedido } from '../lib/descontosCupom'
+import { textoDescontoManual } from '../lib/descontoManual'
 import { textoCashbackGeradoDoPedido, textoCashbackUsadoDoPedido } from '../lib/descontosCashback'
 import { buscarComandasPorIds, textoComandaDoPedido, type ComandaDoPedido } from '../lib/comandasPeriodo'
 import { descreverErroImpressao, imprimirCupomFiscal, impressoraSuportada } from '../lib/impressoraTermica'
@@ -486,6 +487,7 @@ function CardHistorico({
             </p>
           )}
           {textoCupomDoPedido(pedido) && <p className="text-xs text-mesa-text-tertiary">{textoCupomDoPedido(pedido)}</p>}
+          {textoDescontoManual(pedido, formatarPrecoBR) && <p className="text-xs text-mesa-text-tertiary">{textoDescontoManual(pedido, formatarPrecoBR)}</p>}
           {textoCashbackUsadoDoPedido(pedido) && <p className="text-xs text-mesa-text-tertiary">{textoCashbackUsadoDoPedido(pedido)}</p>}
           {textoCashbackGeradoDoPedido(pedido) && <p className="text-xs text-mesa-text-tertiary">{textoCashbackGeradoDoPedido(pedido)}</p>}
           {textoComandaDoPedido(comanda, formatarPrecoBR) && (
