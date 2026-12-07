@@ -319,6 +319,18 @@ describe('mcp-saiae', () => {
     assert.match(r.texto, /retirada/)
   })
 
+  test('escrita do cardápio: repassa só os campos conhecidos para o tipo certo', async () => {
+    const m = montar({ respostas: { mcp_acao_criar: { estado: 'ok', proposta_id: '11111111-1111-4111-8111-111111111111', resumo: 'r' } } })
+    const enviados = async (nome: string, args: Record<string, unknown>) => {
+      await m.ferramenta(nome, { ...args, barraca_id: 'x' })
+      const { p_tipo, p_dados } = m.rpcs.at(-1)!.args
+      return [p_tipo, JSON.parse(JSON.stringify(p_dados))]
+    }
+    assert.deepEqual(await enviados('editar_item', { item_id: 'i', ativo: false, preco_centavos: 1 }), ['item_editar', { item_id: 'i', ativo: false }])
+    assert.deepEqual(await enviados('criar_item', { nome: 'PF', preco_centavos: 2500 }), ['item_criar', { nome: 'PF', preco_centavos: 2500 }])
+    assert.deepEqual(await enviados('salvar_categoria', { nome: 'Pratos' }), ['categoria', { nome: 'Pratos' }])
+  })
+
   test('ferramenta desconhecida: erro JSON-RPC', async () => {
     const r = await montar().ferramenta('apagar_tudo', {})
     assert.equal((r as { rpc?: { code: number } }).rpc?.code, -32602)
