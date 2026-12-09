@@ -1,7 +1,9 @@
 import { useState, type ReactNode } from 'react'
 import { useRascunho, useSalvarBarraca } from '../hooks/useSalvarBarraca'
 import { ErroSalvar } from './BotaoSalvarCampo'
+import { enviarViaSerial, serialDoNavegador, type SerialWeb } from '../lib/impressoraWeb'
 import {
+  bytesDeTeste,
   dispositivosPareados,
   descreverErroImpressao,
   impressoraSuportada,
@@ -133,14 +135,70 @@ function BottomSheetEscolherImpressora({
   )
 }
 
+/** No navegador só existe o teste de impressão (Web Serial), para validar aparelho e
+ * impressora antes de ligar a impressão de pedidos no web. */
+function TesteImpressoraWeb({ barraca, serial }: { barraca: Barraca; serial: SerialWeb }) {
+  const [testando, setTestando] = useState(false)
+  const [erro, setErro] = useState<string | null>(null)
+  const [resultado, setResultado] = useState<string | null>(null)
+
+  async function testar() {
+    setTestando(true)
+    setErro(null)
+    setResultado(null)
+    try {
+      const porta = await enviarViaSerial(serial, bytesDeTeste(barraca.impressora_largura_papel, barraca.nome))
+      setResultado(
+        porta === 'lembrada'
+          ? 'Teste enviado para a impressora já autorizada.'
+          : 'Teste enviado para a impressora que você escolheu.',
+      )
+    } catch (e) {
+      const causa = e instanceof Error ? `${e.name}: ${e.message}` : String(e)
+      setErro(`Não foi possível imprimir. [${causa}]`)
+    }
+    setTestando(false)
+  }
+
+  return (
+    <section>
+      <RotuloSecao icone="print">Impressora no navegador (teste)</RotuloSecao>
+      <Card>
+        <p className="text-sm text-mesa-text-secondary">
+          Pareie a impressora no Bluetooth do aparelho, toque no botão e escolha a impressora na lista. Por enquanto só
+          o teste funciona no navegador; comandas continuam saindo pelo app Android.
+        </p>
+        <div role="status">
+          {erro && (
+            <div className="mt-4">
+              <AvisoInline tom="erro">{erro}</AvisoInline>
+            </div>
+          )}
+          {resultado && <p className="mt-4 text-sm text-mesa-text-primary">{resultado}</p>}
+        </div>
+        <Button
+          variant="outline"
+          size="md"
+          icon={<Icone nome="print" size={16} />}
+          loading={testando}
+          onClick={testar}
+          className="mt-4 w-full"
+        >
+          Imprimir teste
+        </Button>
+      </Card>
+    </section>
+  )
+}
+
 /** Configuração da impressora térmica (CLAUDE.md, roadmap): impressão de
  * cupom fica fora de escopo standalone até existir essa aba — aqui só a
  * conexão/teste, nenhum botão de imprimir pedido/nota ainda (fase futura,
  * decisão de produto separada). Suporte é Android-only: o app não tem pasta
  * ios/, e impressão térmica Bluetooth exige plugin nativo (Web Bluetooth do
  * navegador só fala BLE, a maioria das térmicas baratas usa Bluetooth
- * clássico/SPP) — por isso a seção nem aparece fora do app instalado, mesmo
- * padrão de esconder por completo usado no Face ID de Ajustes.tsx. */
+ * clássico/SPP). No navegador com Web Serial aparece só o teste acima; sem ela
+ * a seção some por completo. */
 export function SecaoImpressora({ barraca }: { barraca: Barraca }) {
   const habilitadaR = useRascunho(barraca.impressora_habilitada)
   const larguraR = useRascunho(barraca.impressora_largura_papel)
@@ -156,7 +214,11 @@ export function SecaoImpressora({ barraca }: { barraca: Barraca }) {
   const [erroTeste, setErroTeste] = useState<string | null>(null)
   const [sucessoTeste, setSucessoTeste] = useState(false)
 
-  if (!impressoraSuportada()) return null
+  if (!impressoraSuportada()) {
+    // iOS e outros apps nativos não têm Web Serial, então caem no null.
+    const serial = serialDoNavegador()
+    return serial ? <TesteImpressoraWeb barraca={barraca} serial={serial} /> : null
+  }
 
   async function alternarHabilitada(valor: boolean) {
     habilitadaR.definir(valor)

@@ -105,16 +105,8 @@ async function autorizarEImprimir(endereco: string, bytes: Uint8Array): Promise<
   }
 }
 
-export async function imprimirTeste({
-  endereco,
-  largura,
-  nomeBarraca,
-}: {
-  endereco: string
-  largura: LarguraPapel
-  nomeBarraca: string
-}): Promise<void> {
-  const bytes = novoEncoder(COLUNAS_POR_LARGURA[largura])
+export function bytesDeTeste(largura: LarguraPapel, nomeBarraca: string): Uint8Array {
+  return novoEncoder(COLUNAS_POR_LARGURA[largura])
     .align('center')
     .bold(true)
     .line(semAcento(nomeBarraca))
@@ -127,8 +119,18 @@ export async function imprimirTeste({
     .newline(2)
     .cut()
     .encode()
+}
 
-  await autorizarEImprimir(endereco, bytes)
+export async function imprimirTeste({
+  endereco,
+  largura,
+  nomeBarraca,
+}: {
+  endereco: string
+  largura: LarguraPapel
+  nomeBarraca: string
+}): Promise<void> {
+  await autorizarEImprimir(endereco, bytesDeTeste(largura, nomeBarraca))
 }
 
 function formatarCnpj(cnpj: string): string {
