@@ -36,6 +36,8 @@ import type {
   OpcoesPorLinha,
 } from '../lib/carrinho'
 import { SeletorOpcoes } from '../components/SeletorOpcoes'
+import { RepetirPedidoSheet } from '../components/RepetirPedidoSheet'
+import { clienteDoPedido, remontarCarrinho, type PedidoAntigo } from '../lib/repetirPedido'
 import { FolhaValorLivre } from '../components/FolhaValorLivre'
 import { chaveValorLivre } from '../lib/valorLivre'
 import { BotoesLinkEntregador } from '../components/BotoesLinkEntregador'
@@ -50,6 +52,7 @@ import { Icone } from '../components/ui/Icone'
 import { Input } from '../components/ui/Input'
 import { SegmentedControl } from '../components/ui/SegmentedControl'
 import { Textarea } from '../components/ui/Textarea'
+import { ehPorPrato, juntarObservacoes, observacoesDosPratos, resumoObservacao } from '../lib/observacaoPorPrato'
 import { useToast } from '../components/ui/useToast'
 import { ROTULO_MODO, ajudaDoModo, avisoCozinha, ehViagem, modoInicial, modosAtivos, tipoDoPedido } from '../lib/atendimento'
 import type { Categoria, Item, TipoAtendimento } from '../types/database'
@@ -228,7 +231,7 @@ function CardItemCardapio({
                 className="flex min-h-11 min-w-0 items-center gap-1 truncate text-xs font-medium text-mesa-text-secondary"
               >
                 <Icone nome="description" size={14} />
-                <span className="truncate">{observacao ? `Obs: ${observacao}` : 'Adicionar observação'}</span>
+                <span className="truncate">{observacao ? `Obs: ${resumoObservacao(observacao, quantidade)}` : 'Adicionar observação'}</span>
               </button>
             )}
             {totalCard > 0 && (
@@ -356,7 +359,7 @@ function CardItemCardapioGrade({
           className="mt-1 flex min-h-11 min-w-0 items-center gap-1 text-xs font-medium text-mesa-text-secondary"
         >
           <Icone nome="description" size={14} />
-          <span className="truncate">{observacao ? `Obs: ${observacao}` : 'Adicionar observação'}</span>
+          <span className="truncate">{observacao ? `Obs: ${resumoObservacao(observacao, quantidade)}` : 'Adicionar observação'}</span>
         </button>
       )}
     </Card>
@@ -574,12 +577,14 @@ export function LancarPedido() {
     () => edicaoRecebida?.entregaDireta ?? {},
   )
 
-  // Não editável aqui: só guardado pra devolver pra ConfirmarPedido intacto.
-  const [entregaHerdada] = useState(() => edicaoRecebida?.entrega)
-  const [clienteNomeHerdado] = useState(() => edicaoRecebida?.clienteNome)
-  const [clienteTelefoneHerdado] = useState(() => edicaoRecebida?.clienteTelefone)
+  // Não editável aqui: só guardado pra devolver pra ConfirmarPedido intacto ("Repetir pedido" também preenche).
+  const [entregaHerdada, setEntregaHerdada] = useState(() => edicaoRecebida?.entrega)
+  const [clienteNomeHerdado, setClienteNomeHerdado] = useState(() => edicaoRecebida?.clienteNome)
+  const [clienteTelefoneHerdado, setClienteTelefoneHerdado] = useState(() => edicaoRecebida?.clienteTelefone)
   const [aceitaPromocoesHerdado] = useState(() => edicaoRecebida?.aceitaPromocoes)
+  const [clienteChegouHerdado] = useState(() => edicaoRecebida?.clienteChegou)
 
+  const [repetindo, setRepetindo] = useState(false)
   const [senhaDemorando, setSenhaDemorando] = useState(false)
   const [senha, setSenha] = useState<SenhaConfirmada | null>(
     () => envioRecebido?.senhaEnviada ?? null,
@@ -959,6 +964,45 @@ export function LancarPedido() {
     })
   }
 
+  /** Troca o carrinho pelos itens do último pedido do cliente (preço de hoje) e leva os dados dele para Confirmar. */
+  function repetirPedido(pedido: PedidoAntigo) {
+    setRepetindo(false)
+    const r = remontarCarrinho(pedido.itens_do_pedido, itens, gruposDoItem)
+    const aviso = r.ignorados.length > 0 ? `Ficou de fora, adicione à mão se quiser: ${r.ignorados.join(', ')}.` : null
+    if (Object.keys(r.carrinho).length === 0) {
+      mostrarToast(aviso ?? 'Esse pedido não tem itens para repetir.', { variante: 'aviso', icone: 'error', duracaoMs: 8000 })
+      return
+    }
+    setCarrinho(r.carrinho)
+    setOpcoesPorLinha(r.opcoesPorLinha)
+    setObservacaoPorItem(r.observacaoPorItem)
+
+    const { nome, telefone } = clienteDoPedido(pedido)
+    setClienteNomeHerdado(nome)
+    setClienteTelefoneHerdado(telefone)
+    setEntregaHerdada(
+      pedido.entrega_rua
+        ? {
+            nome,
+            telefone,
+            rua: pedido.entrega_rua,
+            numero: pedido.entrega_numero ?? '',
+            bairro: pedido.entrega_bairro ?? '',
+            referencia: pedido.entrega_referencia ?? '',
+          }
+        : { nome, telefone, rua: '', numero: '', bairro: '', referencia: '' },
+    )
+    // Mesa travada (comanda) não muda de modo; mesa antiga também não é repetida.
+    const tipo = tipoDoPedido(pedido)
+    if (!comandaMesaRecebida && tipo !== 'mesa' && modosDisponiveis.includes(tipo)) selecionarModo(tipo)
+
+    mostrarToast(aviso ?? 'Pedido repetido. Confira antes de enviar.', {
+      variante: aviso ? 'aviso' : 'sucesso',
+      icone: aviso ? 'error' : 'check',
+      duracaoMs: aviso ? 8000 : 3000,
+    })
+  }
+
   function limparFormulario() {
     setCarrinho({})
     setOpcoesPorLinha({})
@@ -992,7 +1036,8 @@ export function LancarPedido() {
         delete copia[itemId]
         return copia
       }
-      return { ...atual, [itemId]: texto.trim() }
+      // Sem trim: as quebras de linha marcam de qual prato é cada observação.
+      return { ...atual, [itemId]: texto }
     })
   }
 
@@ -1027,6 +1072,7 @@ export function LancarPedido() {
         clienteNome: clienteNomeHerdado,
         clienteTelefone: clienteTelefoneHerdado,
         aceitaPromocoes: aceitaPromocoesHerdado,
+        clienteChegou: clienteChegouHerdado,
         comandaMesa: comandaMesaRecebida ?? undefined,
       } satisfies EstadoParaConfirmar,
     })
@@ -1187,6 +1233,17 @@ export function LancarPedido() {
           placeholder="Buscar item do cardápio"
           aria-label="Buscar item do cardápio"
         />
+
+        <Button
+          variant="outline"
+          size="md"
+          icon={<Icone nome="person" size={16} />}
+          disabled={!online || itens.length === 0}
+          onClick={() => setRepetindo(true)}
+          className="mt-3 w-full"
+        >
+          {online ? 'Repetir pedido de cliente' : 'Repetir pedido (precisa de internet)'}
+        </Button>
 
         {modosDisponiveis.length > 1 && !(comandaMesaRecebida && tipoEfetivo === 'mesa') && (
           <div className="mt-4">
@@ -1445,6 +1502,15 @@ export function LancarPedido() {
         </div>
       )}
 
+      {repetindo && (
+        <RepetirPedidoSheet
+          barracaId={barraca.id}
+          carrinhoVazio={totalItens === 0}
+          onRepetir={repetirPedido}
+          onClose={() => setRepetindo(false)}
+        />
+      )}
+
       {itemValorLivre && (
         <FolhaValorLivre
           key={itemValorLivre.id}
@@ -1473,6 +1539,7 @@ export function LancarPedido() {
         {itemObservacaoAberta && (
           <ObservacaoItemForm
             item={itemObservacaoAberta}
+            quantidade={quantidadePorItem[itemObservacaoAberta.id] ?? 1}
             valorInicial={observacaoPorItem[itemObservacaoAberta.id] ?? ''}
             onSalvar={(texto) => {
               definirObservacaoItem(itemObservacaoAberta.id, texto)
@@ -1487,14 +1554,18 @@ export function LancarPedido() {
 
 function ObservacaoItemForm({
   item,
+  quantidade,
   valorInicial,
   onSalvar,
 }: {
   item: Item
+  quantidade: number
   valorInicial: string
   onSalvar: (texto: string) => void
 }) {
-  const [texto, setTexto] = useState(valorInicial)
+  const [porPrato, setPorPrato] = useState(() => quantidade > 1 && ehPorPrato(valorInicial))
+  const [textos, setTextos] = useState(() => observacoesDosPratos(valorInicial, quantidade))
+  const campos = porPrato ? textos : textos.slice(0, 1)
 
   return (
     <>
@@ -1502,15 +1573,32 @@ function ObservacaoItemForm({
       <p className="mt-1 text-sm text-mesa-text-secondary">
         Só pra esse item — restrição, ponto do prato, etc.
       </p>
-      <Textarea
-        autoFocus
-        className="mt-4"
-        value={texto}
-        onChange={(e) => setTexto(e.target.value)}
-        placeholder="Ex.: sem cebola, alergia a amendoim"
-        rows={3}
-      />
-      <Button size="xl" onClick={() => onSalvar(texto)} className="mt-4 w-full">
+      {quantidade > 1 && (
+        <div className="mt-3 flex gap-2">
+          <Chip checked={!porPrato} onClick={() => setPorPrato(false)}>Igual para todos</Chip>
+          <Chip checked={porPrato} onClick={() => setPorPrato(true)}>Uma por prato</Chip>
+        </div>
+      )}
+      <div className="mt-4 flex max-h-[50dvh] flex-col gap-3 overflow-y-auto">
+        {campos.map((texto, i) => (
+          <div key={i}>
+            {porPrato && <p className="mb-1 text-sm font-semibold text-mesa-text-primary">Prato {i + 1}</p>}
+            <Textarea
+              autoFocus={i === 0}
+              value={texto}
+              onChange={(e) => setTextos((atual) => atual.map((t, j) => (j === i ? e.target.value : t)))}
+              placeholder="Ex.: sem cebola, alergia a amendoim"
+              aria-label={porPrato ? `Observação do prato ${i + 1}` : 'Observação do item'}
+              rows={porPrato ? 2 : 3}
+            />
+          </div>
+        ))}
+      </div>
+      <Button
+        size="xl"
+        onClick={() => onSalvar(porPrato ? juntarObservacoes(textos) : textos[0].replace(/\s*\n\s*/g, ' ').trim())}
+        className="mt-4 w-full"
+      >
         Salvar
       </Button>
     </>

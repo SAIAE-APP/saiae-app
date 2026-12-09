@@ -35,6 +35,7 @@ import { Icone } from '../components/ui/Icone'
 import { Input } from '../components/ui/Input'
 import { Textarea } from '../components/ui/Textarea'
 import type { Item } from '../types/database'
+import { dividirPorObservacao, resumoObservacao } from '../lib/observacaoPorPrato'
 
 
 function LinhaItemConfirmar({
@@ -188,6 +189,7 @@ export function ConfirmarPedido() {
   const [clienteNome, setClienteNome] = useState(() => estado?.clienteNome ?? '')
   const [clienteTelefone, setClienteTelefone] = useState(() => estado?.clienteTelefone ?? '')
   const [aceitaPromocoes, setAceitaPromocoes] = useState(() => estado?.aceitaPromocoes ?? false)
+  const [clienteChegou, setClienteChegou] = useState(() => estado?.clienteChegou ?? false)
   // Valor digitado à mão (taxa editável); null = segue a taxa do bairro.
   const [taxaEditada, setTaxaEditada] = useState<string | null>(null)
   const [modoDesconto, setModoDesconto] = useState<ModoDesconto>('reais')
@@ -273,6 +275,7 @@ export function ConfirmarPedido() {
         clienteNome,
         clienteTelefone,
         aceitaPromocoes,
+        clienteChegou,
         comandaMesa: estado?.comandaMesa,
       } satisfies EstadoParaEditar,
     })
@@ -305,16 +308,19 @@ export function ConfirmarPedido() {
     const diretaPorItem = ehEntrega ? {} : entregaDireta
     const todosEntregaDireta = forcarTudo || linhas.every(({ itemId }) => diretaPorItem[itemId] ?? false)
 
-    const itensPedido = linhas.map(({ item, itemId, quantidade, precoUnitarioCentavos, snapshotOpcoes }) => ({
-      item_id: item.id,
-      nome_item: item.nome,
-      quantidade,
-      preco_centavos_unitario: precoUnitarioCentavos,
-      // Só vai a chave quando há opções: payload de item simples fica idêntico ao de antes.
-      ...(snapshotOpcoes.length > 0 ? { opcoes: snapshotOpcoes } : {}),
-      entrega_direta: forcarTudo ? true : (diretaPorItem[itemId] ?? false),
-      observacao: observacaoPorItem[itemId] || null,
-    }))
+    // Observação por prato: cada observação diferente vira uma linha do pedido, para a cozinha saber qual é qual.
+    const itensPedido = linhas.flatMap(({ item, itemId, quantidade, precoUnitarioCentavos, snapshotOpcoes }) =>
+      dividirPorObservacao(quantidade, observacaoPorItem[itemId] ?? '').map((parte) => ({
+        item_id: item.id,
+        nome_item: item.nome,
+        quantidade: parte.quantidade,
+        preco_centavos_unitario: precoUnitarioCentavos,
+        // Só vai a chave quando há opções: payload de item simples fica idêntico ao de antes.
+        ...(snapshotOpcoes.length > 0 ? { opcoes: snapshotOpcoes } : {}),
+        entrega_direta: forcarTudo ? true : (diretaPorItem[itemId] ?? false),
+        observacao: parte.observacao,
+      })),
+    )
 
     const operacao = await enfileirar('criar_pedido', {
       p_barraca_id: barraca.id,
@@ -327,6 +333,8 @@ export function ConfirmarPedido() {
       p_itens: itensPedido,
       // Fora do RPC: a fila grava o desconto depois do criar_pedido. Sem desconto a chave não vai (payload igual ao de antes).
       ...(descontoCentavos > 0 ? { desconto_manual: { centavos: descontoCentavos, motivo: descontoMotivo.trim() || null } } : {}),
+      // Também fora do RPC: a fila grava `cliente_chegou_em` depois do criar_pedido. Só existe na Retirada.
+      ...(tipoAtendimento === 'retirada' && clienteChegou ? { cliente_chegou: true } : {}),
       // Só pedido de Entrega leva estes campos: os demais seguem com o mesmo
       // formato de antes (e a criar_pedido sem v6 no banco continua servindo).
       // Nome opcional: só vai no payload quando preenchido (pedido sem nome
@@ -371,11 +379,12 @@ export function ConfirmarPedido() {
           comandaMesa: modoComanda && mesaDigitada ? mesaDigitada : undefined,
           entrega: ehEntrega
             ? {
-                itens: linhas.map(({ item, quantidade, itemId, resumoOpcoes }) => ({
-                  nome: resumoOpcoes ? `${item.nome} (${resumoOpcoes})` : item.nome,
-                  quantidade,
-                  observacao: observacaoPorItem[itemId] || null,
-                })),
+                itens: linhas.flatMap(({ item, quantidade, itemId, resumoOpcoes }) =>
+                  dividirPorObservacao(quantidade, observacaoPorItem[itemId] ?? '').map((parte) => ({
+                    nome: resumoOpcoes ? `${item.nome} (${resumoOpcoes})` : item.nome,
+                    ...parte,
+                  })),
+                ),
                 cliente: entrega,
                 totalCentavos: totalComTaxa,
                 taxaEntregaCentavos: taxaCentavos,
@@ -438,11 +447,20 @@ export function ConfirmarPedido() {
               resumoOpcoes={resumoOpcoes}
               permiteEntregaDireta={!ehEntrega}
               marcado={!ehEntrega && (entregaDireta[itemId] ?? false)}
-              observacao={observacaoPorItem[itemId] ?? ''}
+              observacao={resumoObservacao(observacaoPorItem[itemId] ?? '', quantidade)}
               onAlternar={() => alternarEntregaDireta(itemId)}
             />
           ))}
         </Card>
+
+        {tipoAtendimento === 'retirada' && (
+          <Checkbox
+            checked={clienteChegou}
+            onChange={setClienteChegou}
+            label="Cliente está aqui (priorizar)"
+            className="mt-3"
+          />
+        )}
 
         {!ehEntrega && (
           <Input
@@ -467,7 +485,7 @@ export function ConfirmarPedido() {
             helpText={
               clienteTelefone.trim() && !telefoneAvisoValido
                 ? 'Número incompleto: o pedido segue sem aviso por WhatsApp.'
-                : 'Só para avisar quando o pedido ficar pronto.'
+                : 'Para avisar do pedido pronto e achar este pedido para repetir depois.'
             }
             className="mt-3"
           />

@@ -48,6 +48,8 @@ export type EstadoParaConfirmar = {
   clienteTelefone?: string
   /** O cliente aceitou promoções por WhatsApp (marca do operador em Confirmar Pedido). */
   aceitaPromocoes?: boolean
+  /** Retirada: o cliente já está na loja (marca do operador em Confirmar Pedido). */
+  clienteChegou?: boolean
   /** Mesa travada de uma comanda aberta (vem de Mesas > Adicionar item); volta intacta em "Voltar e editar". */
   comandaMesa?: string
 }
@@ -68,6 +70,8 @@ export type EstadoParaEditar = {
   clienteTelefone?: string
   /** O cliente aceitou promoções por WhatsApp (marca do operador em Confirmar Pedido). */
   aceitaPromocoes?: boolean
+  /** Retirada: o cliente já está na loja (marca do operador em Confirmar Pedido). */
+  clienteChegou?: boolean
   comandaMesa?: string
 }
 

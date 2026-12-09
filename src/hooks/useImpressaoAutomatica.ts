@@ -113,6 +113,7 @@ export function dadosComandaDoPedido(
     mesa: pedido.mesa,
     comandaMesa: mesaDaRodada(pedido) !== null,
     clienteNome: pedido.cliente_nome ?? null,
+    clienteNaLoja: Boolean(pedido.cliente_chegou_em),
     viagem: pedido.viagem,
     tipo: tipoDoPedido(pedido),
     observacao: pedido.observacao,
@@ -269,6 +270,7 @@ export function useImpressaoAutomatica(barraca: Barraca | null) {
         comandaMesa: barracaRef.current?.comanda_aberta_habilitada === true && p.p_tipo_atendimento === 'mesa' && Boolean(p.p_mesa),
         clienteNome: (p.p_cliente_nome as string | null | undefined) ?? null,
         viagem: Boolean(p.p_viagem),
+        clienteNaLoja: Boolean(p.cliente_chegou),
         tipo: (p.p_tipo_atendimento as TipoAtendimento | null | undefined) ?? null,
         observacao: (p.p_observacao as string | null) ?? null,
         metodoPagamento: (p.p_metodo_pagamento as string | null) ?? null,
@@ -337,6 +339,11 @@ export function useImpressaoAutomatica(barraca: Barraca | null) {
 
       const cfg = await configPronta(novo.barraca_id)
       if (!cfg) return
+
+      // "Cliente está aqui" é gravado logo DEPOIS do criar_pedido: na Retirada espera antes de ler o pedido, senão a via
+      // sai sem a marca. ponytail: espera fixa; se a rede do aparelho que enviou for mais lenta que isso, levar a marca
+      // para dentro do criar_pedido.
+      if (tipoDoPedido(novo) === 'retirada') await new Promise((r) => setTimeout(r, 3000))
 
       // O payload do Realtime não traz os itens: busca o pedido completo.
       const { data, error } = await supabase

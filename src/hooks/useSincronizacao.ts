@@ -62,8 +62,12 @@ function salvarClienteDoPedido(payload: Record<string, unknown>) {
 async function executarOperacao(op: OperacaoPendente): Promise<void> {
   switch (op.tipo) {
     case 'criar_pedido': {
-      // O desconto manual viaja no payload da fila, mas NÃO é argumento do criar_pedido: sai antes da chamada e é gravado depois.
-      const { desconto_manual: descontoManual, ...argsRpc } = op.payload as Record<string, unknown> & { desconto_manual?: { centavos: number; motivo: string | null } }
+      // Desconto manual e "cliente está aqui" viajam no payload da fila, mas NÃO são argumentos do criar_pedido: saem antes
+      // da chamada e são gravados depois.
+      const { desconto_manual: descontoManual, cliente_chegou: clienteChegou, ...argsRpc } = op.payload as Record<string, unknown> & {
+        desconto_manual?: { centavos: number; motivo: string | null }
+        cliente_chegou?: boolean
+      }
       let payload: Record<string, unknown> = argsRpc
       let { data, error } = await supabase.rpc('criar_pedido', payload).single()
       // Banco ainda sem a v8 (p_cliente_telefone): reenvia sem o telefone. Ele só serve
@@ -114,12 +118,15 @@ async function executarOperacao(op: OperacaoPendente): Promise<void> {
       if (error) throw error
       const resultado = data as { pedido_id: string; senha: number }
       // Idempotente: se falhar aqui a operação inteira volta para a fila e o criar_pedido devolve o mesmo pedido (client_uuid).
-      if (descontoManual && descontoManual.centavos > 0) {
-        const { error: erroDesconto } = await supabase
-          .from('pedidos')
-          .update({ desconto_manual_centavos: descontoManual.centavos, desconto_manual_motivo: descontoManual.motivo })
-          .eq('id', resultado.pedido_id)
-        if (erroDesconto) throw erroDesconto
+      const depois = {
+        ...(descontoManual && descontoManual.centavos > 0
+          ? { desconto_manual_centavos: descontoManual.centavos, desconto_manual_motivo: descontoManual.motivo }
+          : {}),
+        ...(clienteChegou ? { cliente_chegou_em: op.criadoEm } : {}),
+      }
+      if (Object.keys(depois).length > 0) {
+        const { error: erroDepois } = await supabase.from('pedidos').update(depois).eq('id', resultado.pedido_id)
+        if (erroDepois) throw erroDepois
       }
       salvarClienteDoPedido(op.payload)
       notificarCriacaoPedido(op.id, { pedidoId: resultado.pedido_id, senha: resultado.senha })

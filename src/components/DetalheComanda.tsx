@@ -14,6 +14,10 @@ import { buscarComandasPorIds, textoComandaDoPedido, type ComandaDoPedido } from
 import { iconeAtendimento, nomeDoCliente, rotuloAtendimento } from '../lib/atendimento'
 import { ROTULO_A_RECEBER, pagarDepoisLigado, pedidoAReceber } from '../lib/pagarDepois'
 import { cronometroCongelado } from '../lib/saiuEntrega'
+import { totalAPagarCentavos } from '../lib/definirMetodoFila'
+import { telefoneDoCliente } from '../lib/avisoPronto'
+import { formatarTelefoneBR } from '../lib/entrega'
+import { humanizarMetodoDoPedido } from '../lib/metodoPagamento'
 import type { Barraca, ItemDoPedido, PedidoComItens } from '../types/database'
 
 const DURACAO_LONGO_TOQUE_MS = 1000
@@ -190,6 +194,15 @@ function LinhaItemDetalhe({
         ×{item.quantidade}
       </span>
 
+      <span
+        className={clsx(
+          'shrink-0 font-mesa-display text-sm font-semibold text-mesa-text-primary',
+          item.removido && 'line-through',
+        )}
+      >
+        {formatarPrecoBR(item.preco_centavos_unitario * item.quantidade)}
+      </span>
+
       {!item.removido && !item.entrega_direta && (
         <button
           type="button"
@@ -254,6 +267,19 @@ export function DetalheComanda({
     }
   }, [barraca.id, comandaId])
 
+  const telefone = pedido ? telefoneDoCliente(pedido) : null
+  const endereco = [
+    [pedido?.entrega_rua, pedido?.entrega_numero].filter(Boolean).join(', '),
+    pedido?.entrega_bairro,
+  ]
+    .filter(Boolean)
+    .join(' - ')
+  const subtotal = itensAtivos.reduce((soma, i) => soma + i.preco_centavos_unitario * i.quantidade, 0)
+  const taxaEntrega = pedido?.taxa_entrega_centavos ?? 0
+  // Cupom, desconto do balcão e saldo de cashback: tudo que reduz o que o cliente paga.
+  const total = pedido ? Math.max(0, totalAPagarCentavos(pedido) - (pedido.cashback_usado_centavos ?? 0)) : 0
+  const descontos = Math.max(0, subtotal + taxaEntrega - total)
+
   const segundos = pedido ? segundosDecorridos(pedido) : 0
   const cor = pedido ? corSemaforo(Math.floor(segundos / 60), barraca) : 'verde'
 
@@ -305,6 +331,14 @@ export function DetalheComanda({
               {nomeDoCliente(pedido)}
             </p>
           )}
+          {telefone && (
+            <a href={`tel:${telefone}`} className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-mesa-neutral-200">
+              <Icone nome="call" size={14} />
+              {formatarTelefoneBR(telefone)}
+            </a>
+          )}
+          {endereco && <p className="break-words text-sm text-mesa-neutral-400">{endereco}</p>}
+          {pedido.entrega_referencia && <p className="break-words text-sm text-mesa-neutral-400">Ref.: {pedido.entrega_referencia}</p>}
           {textoCupomDoPedido(pedido) && <p className="mt-1 truncate text-xs text-mesa-neutral-400">{textoCupomDoPedido(pedido)}</p>}
           {textoDescontoManual(pedido, formatarPrecoBR) && <p className="mt-1 truncate text-xs text-mesa-neutral-400">{textoDescontoManual(pedido, formatarPrecoBR)}</p>}
         {textoCashbackUsadoDoPedido(pedido) && <p className="mt-1 truncate text-xs text-mesa-neutral-400">{textoCashbackUsadoDoPedido(pedido)}</p>}
@@ -349,6 +383,33 @@ export function DetalheComanda({
               </span>
             </div>
           )}
+
+          <dl className="mt-4 flex flex-col gap-1 border-t border-mesa-border-subtle pt-3 text-sm text-mesa-neutral-400">
+            <div className="flex justify-between">
+              <dt>Subtotal</dt>
+              <dd>{formatarPrecoBR(subtotal)}</dd>
+            </div>
+            {taxaEntrega > 0 && (
+              <div className="flex justify-between">
+                <dt>Taxa de entrega</dt>
+                <dd>{formatarPrecoBR(taxaEntrega)}</dd>
+              </div>
+            )}
+            {descontos > 0 && (
+              <div className="flex justify-between">
+                <dt>Descontos</dt>
+                <dd>−{formatarPrecoBR(descontos)}</dd>
+              </div>
+            )}
+            <div className="flex justify-between font-mesa-display text-xl font-bold text-white">
+              <dt>Total</dt>
+              <dd>{formatarPrecoBR(total)}</dd>
+            </div>
+            <div className="flex justify-between">
+              <dt>Pagamento</dt>
+              <dd>{humanizarMetodoDoPedido(pedido.metodo_pagamento, mesaDaRodada(pedido) !== null)}</dd>
+            </div>
+          </dl>
 
           <div className="mt-6 flex flex-col gap-2">
             <Button
