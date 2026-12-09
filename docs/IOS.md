@@ -4,7 +4,7 @@ Mesma base de código do Android: o app web (`dist/`) embrulhado pelo Capacitor.
 `appId` / Bundle Identifier = `com.aia.mesaagil` (igual ao Android). App no App Store Connect: ID `6822988902`
 (o mesmo número está fixo em `.github/workflows/ios-testflight.yml`).
 
-Versão atual do projeto: **2.8** (`MARKETING_VERSION`), alinhada com o Android 2.8 (`versionCode 22`). O número de
+Versão atual do projeto: **3.2** (`MARKETING_VERSION`), alinhada com o Android 3.2 (`versionCode 26`). O número de
 build (`CURRENT_PROJECT_VERSION`) do arquivo é só o ponto de partida: o workflow usa o número da execução, e quem
 compila à mão sobe a cada envio. A Apple recusa um build com número igual ou menor que o último enviado da mesma versão.
 
@@ -26,7 +26,7 @@ compila, assina e envia o build ao App Store Connect. Só roda quando alguém di
 1. Quem administra o repositório cadastra os segredos em Settings > Secrets and variables > Actions:
    `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` (produção), `APPLE_TEAM_ID`, `ASC_KEY_ID`, `ASC_ISSUER_ID` e `ASC_KEY_P8`
    (conteúdo inteiro do arquivo `AuthKey_XXXX.p8`). Só o administrador enxerga essa tela.
-2. Actions > **iOS → TestFlight** > Run workflow, branch `main`. Campo "Versão": `2.8` (vazio usa a do projeto, que também é 2.8).
+2. Actions > **iOS → TestFlight** > Run workflow, branch `main`. Campo "Versão": `3.2` (vazio usa a do projeto, que também é 3.2).
 3. Esperar a execução terminar (até 45 minutos). O build aparece no App Store Connect > TestFlight depois de a Apple processar (alguns minutos).
 4. No TestFlight: responder a pergunta de exportação (o app só usa criptografia padrão: `ITSAppUsesNonExemptEncryption = false`),
    preencher "O que testar" (texto abaixo) e liberar para os testadores.
@@ -37,6 +37,20 @@ Se a execução falhar:
 - Erro 90725 no envio: a Apple exige o SDK mais novo; o workflow já usa o Mac mais novo do GitHub, então só mudar o `runs-on` se a Apple subir a exigência de novo.
 - Limite de certificados da conta Apple: o workflow já revoga os que ele mesmo cria (`scripts/certificados-asc.mjs`), mas
   certificados antigos criados à mão podem precisar ser removidos em developer.apple.com.
+
+## Screenshots da App Store
+
+O app atende iPhone e iPad (`TARGETED_DEVICE_FAMILY = "1,2"`), então a página da versão pede os dois tamanhos.
+A Apple reduz sozinha para os aparelhos menores.
+
+| Aparelho | Tamanho (px) | Quantos |
+| --- | --- | --- |
+| iPhone 6,9" | 1320 x 2868 (retrato) | até 10 (os da 3.2 são 8) |
+| iPad 13" | 2064 x 2752 (retrato) | até 10 (os da 3.2 são 6) |
+
+PNG sem transparência. Não pode aparecer aparelho de outra marca (diretriz 2.3.10) nem tela de compra ou cadastro,
+que não existe no app iOS (diretriz 3.1.1). Envio: App Store Connect > app > versão > Pré-visualizações e capturas
+de tela, arrastando os arquivos na ordem.
 
 ## Caminho B: num Mac com Xcode
 
@@ -61,7 +75,7 @@ grep -l qzcqwovbbylqxljcrqhk dist/assets/*.js    # não pode listar nenhum
 
 No Xcode (scheme `App`):
 1. Signing & Capabilities: escolher o Team; deixar "Automatically manage signing"; conferir o Bundle Identifier `com.aia.mesaagil`.
-2. General: Version `2.8`; Build: um número maior que o último enviado.
+2. General: Version `3.2`; Build: um número maior que o último enviado.
 3. Destino "Any iOS Device (arm64)" > Product > Archive > Distribute App > App Store Connect > Upload.
 4. Seguir os passos 3 e 4 do Caminho A no App Store Connect.
 
@@ -79,7 +93,7 @@ No Xcode (scheme `App`):
 
 ## O que testar no TestFlight (texto sugerido para o campo "O que testar")
 ```
-Versão 2.8. Entre com uma conta existente e confira:
+Versão 3.2. Entre com uma conta existente e confira:
 1. Lançar um pedido, enviar para a cozinha e entregar. Repita no modo avião e depois volte a conexão.
 2. Tirar foto e escolher da galeria ao editar um item do cardápio.
 3. Teclado não cobre os campos em Confirmar Pedido e no formulário de Entrega.
