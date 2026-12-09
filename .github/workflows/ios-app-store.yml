@@ -1,0 +1,68 @@
+name: iOS → App Store (versão)
+
+# Prepara a versão na App Store pela API do App Store Connect (scripts/publicar-versao-asc.mjs):
+# cria a versão, anexa o build, grava "Novidades" e troca os screenshots de store/ios/<versao>/.
+# Roda só manualmente. Não precisa de Mac (só chamadas de API).
+#   status   = só lê e mostra o estado
+#   preparar = grava tudo, menos o envio
+#   enviar   = grava tudo e manda para a revisão da Apple
+# Secrets: ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8 (os mesmos do "iOS → TestFlight").
+
+on:
+  workflow_dispatch:
+    inputs:
+      acao:
+        description: 'status, preparar ou enviar'
+        required: true
+        default: status
+        type: choice
+        options: [status, preparar, enviar]
+      versao:
+        description: 'Versão (ex.: 3.2)'
+        required: true
+      build:
+        description: 'Número do build já enviado (ex.: 20)'
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  app-store:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 24
+
+      - name: Chave de API do App Store Connect
+        env:
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/asc"
+          # Mesmo tratamento do workflow do TestFlight: regrava o PEM a partir do base64.
+          CORPO=$(printf '%s' "$ASC_KEY_P8" | sed -e 's/-----[A-Z ]*-----//g' | tr -d ' \r\n\t')
+          if ! printf '%s' "$CORPO" | openssl base64 -d -A > "$RUNNER_TEMP/asc/chave.der" \
+            || ! openssl pkcs8 -topk8 -nocrypt -inform DER -in "$RUNNER_TEMP/asc/chave.der" -out "$RUNNER_TEMP/asc/AuthKey.p8"; then
+            echo "::error::ASC_KEY_P8 não é uma chave .p8 válida."
+            exit 1
+          fi
+          rm -f "$RUNNER_TEMP/asc/chave.der"
+
+      - name: Publicar versão
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_PATH: ${{ runner.temp }}/asc/AuthKey.p8
+          ASC_APP_ID: '6822988902'
+          ACAO: ${{ inputs.acao }}
+          VERSAO: ${{ inputs.versao }}
+          BUILD: ${{ inputs.build }}
+        run: node scripts/publicar-versao-asc.mjs "$ACAO" "$VERSAO" "$BUILD"
+
+      - name: Limpar chave
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/asc"
