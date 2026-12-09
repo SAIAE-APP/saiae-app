@@ -236,6 +236,12 @@ export function Privacidade() {
               só enxerga os clientes cadastrados por ela; nenhuma barraca vê os clientes de outra.
             </ItemLista>
             <ItemLista>
+              <strong>Repetir o último pedido:</strong> o operador pode buscar pelo nome ou telefone os
+              pedidos anteriores daquela barraca para repetir os itens. Apagar o cadastro do cliente não
+              apaga os pedidos antigos, que continuam aparecendo nessa busca até serem apagados (Apagar
+              período ou exclusão da barraca).
+            </ItemLista>
+            <ItemLista>
               <strong>Chamar o entregador:</strong> o botão abre o WhatsApp do próprio aparelho com uma
               mensagem pronta (itens, nome, telefone e endereço do cliente) e <strong>sem número de
               destino</strong>. O operador escolhe o contato e envia. O Sai aê não envia mensagem, não se
@@ -245,7 +251,8 @@ export function Privacidade() {
               <strong>WhatsApp para avisar sobre o pedido (opcional):</strong> o cliente pode informar o
               número ao fazer o pedido (na barraca ou no cardápio digital). Ele serve <strong>somente</strong>{' '}
               para avisos sobre aquele pedido (pedido pronto e, se a barraca ligar, os demais avisos e o
-              pedido de avaliação descritos na seção 9). Sem a caixa de promoções, ele não entra no
+              pedido de avaliação descritos na seção 9) e para a barraca encontrar o pedido anterior e
+              repeti-lo quando o cliente voltar. Sem a caixa de promoções, ele não entra no
               cadastro de clientes de entrega, não é usado para ofertas e fica guardado junto do pedido,
               sendo apagado quando o pedido é apagado (Apagar período ou exclusão da barraca).
             </ItemLista>

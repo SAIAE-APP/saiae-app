@@ -1,17 +1,11 @@
 import { supabase } from './supabase'
 import { linkWhatsAppSemNumero } from './entrega'
 import { linkDoEntregador, mensagemLinkEntregador } from './linkEntregador'
+import type { MetodoPagamento } from './metodoPagamento'
 
 export { linkDoEntregador, mensagemLinkEntregador }
 
-export type MetodoEntregador = 'dinheiro' | 'debito' | 'credito' | 'pix'
-
-export const METODOS_ENTREGADOR: { chave: MetodoEntregador; label: string; icone: string }[] = [
-  { chave: 'dinheiro', label: 'Dinheiro', icone: 'payments' },
-  { chave: 'pix', label: 'Pix', icone: 'qr_code_2' },
-  { chave: 'debito', label: 'Débito', icone: 'credit_card' },
-  { chave: 'credito', label: 'Crédito', icone: 'credit_card' },
-]
+export type MetodoEntregador = MetodoPagamento
 
 export type PedidoDoEntregador =
   | {
@@ -31,6 +25,8 @@ export type PedidoDoEntregador =
       total_centavos: number
       metodo_pagamento: string | null
       metodo_definivel: boolean
+      /** Vales que a barraca ligou; ausente em banco sem a migration. */
+      vales?: string[]
     }
   | { estado: 'ja_confirmado' | 'cancelado' | 'expirado'; senha: number; barraca_nome: string | null }
   | { estado: 'invalido' | 'bloqueado' }

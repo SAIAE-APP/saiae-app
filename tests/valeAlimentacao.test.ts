@@ -71,3 +71,29 @@ describe('relatório e opt-in', () => {
     assert.deepEqual(metodosOferecidos(['dinheiro', 'vale_refeicao']).map((m) => m.chave), ['dinheiro', 'debito', 'credito', 'pix', 'vale_refeicao'])
   })
 })
+
+describe('link do entregador com vales', () => {
+  const sqlVales = readFileSync(new URL('../supabase/migrations/20261208100000_entregador_pedido_vales.sql', import.meta.url), 'utf8')
+
+  test('entregador_pedido devolve só os vales que a barraca ligou', async () => {
+    const db = new PGlite()
+    await db.exec(`create role anon; create role authenticated;
+      create table public.barracas (id int, nome text, metodos_pagamento_ativos jsonb);
+      create table public.pedidos (id int, barraca_id int, senha int, status text, criado_em timestamptz default now(),
+        entrega_token text, entrega_confirmada_em timestamptz, entrega_nome text, entrega_telefone text, entrega_rua text,
+        entrega_numero text, entrega_bairro text, entrega_referencia text, observacao text, taxa_entrega_centavos int,
+        metodo_pagamento text);
+      create table public.itens_do_pedido (pedido_id int, nome_item text, quantidade int, observacao text, opcoes jsonb,
+        preco_centavos_unitario int, removido boolean default false);
+      create function public._entregador_bloqueado() returns boolean language sql as 'select false';
+      create function public._entregador_registrar_falha() returns void language sql as 'select';
+      insert into public.barracas values (1, 'Loja', '["dinheiro","vale_refeicao"]');
+      insert into public.pedidos (id, barraca_id, senha, status, entrega_token, metodo_pagamento)
+        values (1, 1, 7, 'pronto', repeat('a', 64), 'na_entrega');`)
+    await db.exec(sqlVales)
+    const r = await db.query<{ d: { estado: string; vales: string[] } }>("select public.entregador_pedido(repeat('a', 64)) d")
+    assert.equal(r.rows[0].d.estado, 'ok')
+    assert.deepEqual(r.rows[0].d.vales, ['vale_refeicao'])
+    await db.close()
+  })
+})

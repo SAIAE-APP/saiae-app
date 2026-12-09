@@ -2,7 +2,6 @@ import { useCallback, useEffect, useState } from 'react'
 import { useParams } from 'react-router'
 import clsx from 'clsx'
 import {
-  METODOS_ENTREGADOR,
   buscarPedidoDoEntregador,
   confirmarEntrega,
   type MetodoEntregador,
@@ -10,7 +9,7 @@ import {
 } from '../lib/entregador'
 import { formatarTelefoneBR } from '../lib/entrega'
 import { formatarPrecoBR } from '../lib/preco'
-import { humanizarMetodo } from '../lib/metodoPagamento'
+import { humanizarMetodo, metodosOferecidos } from '../lib/metodoPagamento'
 import { Button } from '../components/ui/Button'
 import { Icone } from '../components/ui/Icone'
 
@@ -230,7 +229,7 @@ export function Entregador() {
         <section className="mt-4">
           <h2 className="mb-2 text-sm font-semibold text-mesa-text-primary">Como o cliente pagou?</h2>
           <div className="grid grid-cols-2 gap-3" role="radiogroup" aria-label="Forma de pagamento">
-            {METODOS_ENTREGADOR.map((m) => {
+            {metodosOferecidos(pedido.vales).map((m) => {
               const selecionado = metodo === m.chave
               return (
                 <button

@@ -5,8 +5,7 @@ import clsx from 'clsx'
 import { useBarracaAtual, useSincronizacaoAtual } from '../layouts/contextoBarraca'
 import { useTheme } from '../hooks/useTheme'
 import { turnoAtual } from '../lib/datas'
-import { iconeAtendimento, nomeDoCliente, rotuloAtendimento, tipoDoPedido } from '../lib/atendimento'
-import { Checkbox } from '../components/ui/Checkbox'
+import { iconeAtendimento, nomeDoCliente, rotuloAtendimento } from '../lib/atendimento'
 import { usePedidosAtual } from '../layouts/contextoPedidos'
 import { enfileirar } from '../lib/fila'
 import { classesBotaoIcone } from '../lib/estiloBotaoIcone'
@@ -146,6 +145,7 @@ function LinhaItemEntregaDireta({ item }: { item: ItemDoPedido }) {
       <span className="text-sm font-medium">
         {item.quantidade} {item.nome_item}
         {textoOpcoes(item.opcoes) && ` — ${textoOpcoes(item.opcoes)}`}
+        {item.observacao && ` (${item.observacao})`}
       </span>
     </div>
   )
@@ -162,7 +162,6 @@ function CardPedido({
   onCancelar,
   onAtalhoEntregar,
   onSaiu,
-  onChegou,
 }: {
   pedido: PedidoComItens
   barraca: Barraca
@@ -174,7 +173,6 @@ function CardPedido({
   onCancelar: (pedido: PedidoComItens) => void
   onAtalhoEntregar: (pedido: PedidoComItens) => void
   onSaiu: (pedido: PedidoComItens) => void
-  onChegou: (pedido: PedidoComItens, chegou: boolean) => void
 }) {
   const cor = corPorTempo(minutosDecorridos(pedido), barraca)
 
@@ -188,7 +186,6 @@ function CardPedido({
     pedido.status !== 'entregue' &&
     itensParaCozinha.length > 0 &&
     itensParaCozinha.every((i) => i.entregue)
-  const itensComObservacao = itensAtivos.filter((i) => i.observacao)
 
   // Reimpressão/fallback manual da comanda (a automática sai ao enviar o
   // pedido — useImpressaoAutomatica). Só no app Android com impressora
@@ -261,6 +258,12 @@ function CardPedido({
           )}
         </div>
 
+        {pedido.cliente_chegou_em && (
+          <Badge variant="warning" className="mt-2">
+            Cliente na loja
+          </Badge>
+        )}
+
         {nomeCliente && (
           <p className="mt-2 truncate text-sm font-semibold text-mesa-neutral-200">{nomeCliente}</p>
         )}
@@ -297,6 +300,12 @@ function CardPedido({
                     {textoOpcoes(item.opcoes) && (
                       <span className="mt-0.5 block text-xs font-normal opacity-80">{textoOpcoes(item.opcoes)}</span>
                     )}
+                    {item.observacao && (
+                      <span className="mt-1 flex w-fit items-center gap-1.5 rounded-mesa-sm bg-mesa-orange-500 px-2.5 py-1.5 text-xs font-bold text-mesa-neutral-900">
+                        <Icone nome="sticky_note_2" size={14} peso={700} />
+                        {item.observacao}
+                      </span>
+                    )}
                   </span>
                 </div>
               ),
@@ -304,38 +313,15 @@ function CardPedido({
           </div>
         )}
 
-        {(pedido.observacao || itensComObservacao.length > 0) && (
+        {pedido.observacao && (
           // Mostarda aqui é intencional (não mais "cor de marca nunca
           // aparece na Cozinha" — regra revista no redesign do card, ver
           // CLAUDE.md "Regras de tema"): observação vira etiqueta de
           // destaque, mesmo peso visual do botão de ação principal.
-          <div className="mt-3 flex flex-col gap-1.5">
-            {pedido.observacao && (
-              <span className="inline-flex w-fit items-center gap-1.5 rounded-mesa-sm bg-mesa-orange-500 px-2.5 py-1.5 text-xs font-bold text-mesa-neutral-900">
-                <Icone nome="sticky_note_2" size={14} peso={700} />
-                {pedido.observacao}
-              </span>
-            )}
-            {itensComObservacao.map((item) => (
-              <span
-                key={item.id}
-                className="inline-flex w-fit items-center gap-1.5 rounded-mesa-sm bg-mesa-orange-500 px-2.5 py-1.5 text-xs font-bold text-mesa-neutral-900"
-              >
-                <Icone nome="sticky_note_2" size={14} peso={700} />
-                {item.observacao}
-              </span>
-            ))}
-          </div>
-        )}
-
-        {tipoDoPedido(pedido) === 'retirada' && (
-          <div className="mt-3">
-            <Checkbox
-              checked={Boolean(pedido.cliente_chegou_em)}
-              onChange={(marcado) => onChegou(pedido, marcado)}
-              label="Cliente chegou (está aqui)"
-            />
-          </div>
+          <span className="mt-3 flex w-fit items-center gap-1.5 rounded-mesa-sm bg-mesa-orange-500 px-2.5 py-1.5 text-xs font-bold text-mesa-neutral-900">
+            <Icone nome="sticky_note_2" size={14} peso={700} />
+            {pedido.observacao}
+          </span>
         )}
 
         <div className="mt-4 flex gap-3">
@@ -656,13 +642,6 @@ export function Cozinha() {
     await enfileirar('mudar_status', { pedido_id: pedido.id, status: 'saiu_entrega', saiu_entrega_em: agora })
   }
 
-  /** "Está aqui" (só Retirada): o operador marca que o cliente chegou. Vai pela fila como as demais mudanças. */
-  async function marcarChegou(pedido: PedidoComItens, chegou: boolean) {
-    const em = chegou ? new Date().toISOString() : null
-    aplicarPatchPedido(pedido.id, { cliente_chegou_em: em })
-    await enfileirar('mudar_status', { pedido_id: pedido.id, cliente_chegou_em: em })
-  }
-
   /** Saiu para entrega -> Pronto. */
   async function voltarParaPronto(pedido: PedidoComItens) {
     aplicarPatchPedido(pedido.id, { status: 'pronto', saiu_entrega_em: null })
@@ -823,7 +802,6 @@ export function Cozinha() {
             onMoverParaPronto={moverParaPronto}
             onVoltar={coluna === 'saiu' ? voltarParaPronto : voltarParaFazer}
             onSaiu={sairParaEntrega}
-            onChegou={marcarChegou}
             onEntregar={entregarPedido}
             onCancelar={setPedidoParaCancelar}
             onAtalhoEntregar={setPedidoParaEntregaDireta}

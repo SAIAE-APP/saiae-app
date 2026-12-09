@@ -211,6 +211,8 @@ export function montarCupomFiscal({ barraca, pedido }: DadosCupomFiscal, largura
   if (barraca.emitente_endereco?.trim()) encoder = encoder.line(semAcento(barraca.emitente_endereco.trim()))
   if (barraca.emitente_telefone?.trim()) encoder = encoder.line(semAcento(`Tel: ${barraca.emitente_telefone.trim()}`))
 
+  if (pedido.cliente_chegou_em) encoder = encoder.bold(true).line('CLIENTE NA LOJA').bold(false)
+
   encoder = encoder
     .line('DANFE NFC-e')
     .line('Documento Auxiliar da Nota Fiscal')
@@ -329,6 +331,8 @@ export type DadosComanda = {
   comandaMesa?: boolean
   /** Nome do cliente (opcional, qualquer modo). Na Entrega já sai em "ENTREGAR PARA". */
   clienteNome?: string | null
+  /** O operador marcou "cliente está aqui": a comanda avisa a cozinha para priorizar. */
+  clienteNaLoja?: boolean
   viagem: boolean
   /** Opcional: sem ele deriva de mesa/viagem (pedido antigo, cardápio digital). */
   tipo?: TipoAtendimento | null
@@ -388,6 +392,9 @@ export function montarComanda(dados: DadosComanda, largura: LarguraPapel): Uint8
   // Mesa e Balcão também (pedido do cliente): "*** MESA 12 ***" no mesmo 2x. Cabe em colunas/2 (16 ou 24).
   const faixa = faixaImpressao(tipo, { mesa: dados.mesa, colunasFaixa: Math.floor(colunas / 2) })
   if (faixa) encoder = encoder.bold(true).size(2, 2).line(faixa).size(1, 1).bold(false).newline()
+
+  // 15 colunas: cabe em 2x no papel de 58mm (16 colunas).
+  if (dados.clienteNaLoja) encoder = encoder.bold(true).size(2, 2).line('CLIENTE NA LOJA').size(1, 1).bold(false).newline()
 
   encoder = encoder.bold(true).line(semAcento(dados.nomeBarraca)).bold(false)
 
