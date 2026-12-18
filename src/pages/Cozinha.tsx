@@ -774,9 +774,15 @@ export function Cozinha() {
 
   const pedidosAFazer = pedidos.filter((p) => p.status === 'a_fazer')
   const colunaSaiu = saiuEntregaLigado(barraca)
-  const { comandas, recarregar: recarregarComandas } = useComandasAbertas(barraca.id, comandaAbertaLigada(barraca))
+  const {
+    comandas,
+    carregando: carregandoComandas,
+    erro: erroComandas,
+    recarregar: recarregarComandas,
+  } = useComandasAbertas(barraca.id, comandaAbertaLigada(barraca))
   const abas = abasDaCozinha({ saiu: colunaSaiu, aReceber: comandaAbertaLigada(barraca) })
   const indiceAba = abas.indexOf(aba) === -1 ? 1 : abas.indexOf(aba)
+  const abaAtual = abas[indiceAba]
   // Com a coluna desligada (ex.: o dono desligou depois), pedido em "Saiu" continua visível em Pronto: nada some do kanban.
   const pedidosProntos = pedidos.filter((p) => p.status === 'pronto' || (!colunaSaiu && p.status === 'saiu_entrega'))
   const pedidosSaiu = colunaSaiu ? pedidos.filter((p) => p.status === 'saiu_entrega') : []
@@ -884,15 +890,21 @@ export function Cozinha() {
       </div>
 
       <div className="px-4 md:hidden">
-        {abas[indiceAba] === 'a_receber' ? (
-          <ListaAReceberMesas comandas={comandas} barraca={barraca} aoFechada={recarregarComandas} />
+        {abaAtual === 'a_receber' ? (
+          <ListaAReceberMesas
+            comandas={comandas}
+            carregando={carregandoComandas}
+            erro={erroComandas}
+            barraca={barraca}
+            aoFechada={recarregarComandas}
+          />
         ) : (
           renderLista(
-            aba === 'a_fazer' ? pedidosAFazer : aba === 'saiu' && colunaSaiu ? pedidosSaiu : pedidosProntos,
-            aba === 'saiu' && !colunaSaiu ? 'pronto' : aba === 'a_receber' ? 'pronto' : aba,
+            abaAtual === 'a_fazer' ? pedidosAFazer : abaAtual === 'saiu' ? pedidosSaiu : pedidosProntos,
+            abaAtual,
           )
         )}
-        {(aba === 'pronto' || (aba === 'saiu' && !colunaSaiu)) && (
+        {abaAtual === 'pronto' && (
           <>
             <p className="mt-6 text-center text-sm text-mesa-text-secondary">
               O cronômetro congela ao entrar em Pronto — a cor não muda mais, o pedido só espera o
@@ -903,7 +915,7 @@ export function Cozinha() {
         )}
       </div>
 
-      <div className={`hidden gap-6 px-6 md:grid ${abas.length === 4 ? 'md:grid-cols-4' : abas.length === 3 ? 'md:grid-cols-3' : 'md:grid-cols-2'}`}>
+      <div className={`hidden gap-6 px-6 md:grid ${abas.length === 4 ? 'md:grid-cols-3 lg:grid-cols-4' : abas.length === 3 ? 'md:grid-cols-3' : 'md:grid-cols-2'}`}>
         <div>
           <h2 className="mb-4 text-lg font-bold text-mesa-text-primary">
             A Fazer ({pedidosAFazer.length})
@@ -932,7 +944,13 @@ export function Cozinha() {
         {abas.includes('a_receber') && (
           <div>
             <h2 className="mb-4 text-lg font-bold text-mesa-text-primary">A receber ({comandas.length})</h2>
-            <ListaAReceberMesas comandas={comandas} barraca={barraca} aoFechada={recarregarComandas} />
+            <ListaAReceberMesas
+              comandas={comandas}
+              carregando={carregandoComandas}
+              erro={erroComandas}
+              barraca={barraca}
+              aoFechada={recarregarComandas}
+            />
           </div>
         )}
       </div>

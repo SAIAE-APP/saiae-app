@@ -47,7 +47,7 @@ export type { FiltroRelatorio, TipoFiltroRelatorio } from '../lib/relatorio'
 export type AgregadosRelatorio = {
   pedidos: PedidoComItens[]
   totalBruto: number
-  /** Mesas abertas ainda não pagas: À PARTE, nunca somado a `totalBruto`. */
+  /** Mesas abertas ainda não pagas: subconjunto de `totalBruto` (já incluído nele; não somar de novo). */
   aReceberMesas: { valorCentavos: number; mesas: number }
   quantidadePedidos: number
   divisaoPorMetodo: Record<MetodoOuNaoInformado, DivisaoMetodo>

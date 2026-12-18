@@ -9,10 +9,14 @@ import type { Barraca } from '../types/database'
 
 export function ListaAReceberMesas({
   comandas,
+  carregando,
+  erro,
   barraca,
   aoFechada,
 }: {
   comandas: ComandaAberta[]
+  carregando: boolean
+  erro: string | null
   barraca: Barraca
   aoFechada: () => void
 }) {
@@ -20,11 +24,12 @@ export function ListaAReceberMesas({
   const [fechandoId, setFechandoId] = useState<string | null>(null)
   const fechando = comandas.find((c) => c.id === fechandoId) ?? null
 
-  if (comandas.length === 0) {
-    return <p className="py-8 text-center text-sm text-mesa-text-secondary">Nenhuma mesa para receber.</p>
-  }
   return (
     <div className="flex flex-col gap-3">
+      {erro && <p className="text-sm font-medium text-mesa-error-700">{erro}</p>}
+      {!carregando && !erro && comandas.length === 0 && (
+        <p className="py-8 text-center text-sm text-mesa-text-secondary">Nenhuma mesa para receber.</p>
+      )}
       {comandas.map((c) => (
         <Card key={c.id} className="flex flex-col gap-3">
           <div className="flex items-center gap-3">
