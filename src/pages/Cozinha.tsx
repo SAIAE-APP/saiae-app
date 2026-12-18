@@ -21,6 +21,10 @@ import { CabecalhoPagina } from '../components/ui/CabecalhoPagina'
 import { BottomSheet } from '../components/ui/BottomSheet'
 import { Button } from '../components/ui/Button'
 import { Icone } from '../components/ui/Icone'
+import { abasDaCozinha, type AbaCozinha } from '../lib/abasCozinha'
+import { useComandasAbertas } from '../hooks/useComandas'
+import { comandaAbertaLigada } from '../lib/comandaAberta'
+import { ListaAReceberMesas } from '../components/ListaAReceberMesas'
 import { SegmentedControl } from '../components/ui/SegmentedControl'
 import { ModalCancelamento } from '../components/ModalCancelamento'
 import { ModalEntregaDireta } from '../components/ModalEntregaDireta'
@@ -34,7 +38,7 @@ import type { MotivoCancelamento } from '../lib/cancelamento'
 import type { Barraca, ItemDoPedido, PedidoComItens } from '../types/database'
 import type { StatusConexao } from '../hooks/useRealtimePedidos'
 
-type Coluna = 'a_fazer' | 'pronto' | 'saiu'
+type Coluna = Exclude<AbaCozinha, 'a_receber'>
 type CorSinal = 'verde' | 'amarelo' | 'vermelho'
 
 const DURACAO_FAIXA_FINALIZADO_MS = 5000
@@ -505,7 +509,7 @@ export function Cozinha() {
   const { pendentes, online } = useSincronizacaoAtual()
   const { tema, alternarTema } = useTheme()
   const escuro = tema === 'escuro'
-  const [aba, setAba] = useState<Coluna>('a_fazer')
+  const [aba, setAba] = useState<AbaCozinha>('a_fazer')
 
   const [pedidoSelecionadoId, setPedidoSelecionadoId] = useState<string | null>(null)
 
@@ -770,6 +774,9 @@ export function Cozinha() {
 
   const pedidosAFazer = pedidos.filter((p) => p.status === 'a_fazer')
   const colunaSaiu = saiuEntregaLigado(barraca)
+  const { comandas, recarregar: recarregarComandas } = useComandasAbertas(barraca.id, comandaAbertaLigada(barraca))
+  const abas = abasDaCozinha({ saiu: colunaSaiu, aReceber: comandaAbertaLigada(barraca) })
+  const indiceAba = abas.indexOf(aba) === -1 ? 1 : abas.indexOf(aba)
   // Com a coluna desligada (ex.: o dono desligou depois), pedido em "Saiu" continua visível em Pronto: nada some do kanban.
   const pedidosProntos = pedidos.filter((p) => p.status === 'pronto' || (!colunaSaiu && p.status === 'saiu_entrega'))
   const pedidosSaiu = colunaSaiu ? pedidos.filter((p) => p.status === 'saiu_entrega') : []
@@ -867,16 +874,23 @@ export function Cozinha() {
             ...(colunaSaiu
               ? [{ label: 'Saiu', count: pedidosSaiu.length, icon: <Icone nome="local_shipping" size={16} /> }]
               : []),
+            ...(abas.includes('a_receber')
+              ? [{ label: 'A receber', count: comandas.length, icon: <Icone nome="receipt_long" size={16} /> }]
+              : []),
           ]}
-          activeIndex={aba === 'a_fazer' ? 0 : aba === 'pronto' || !colunaSaiu ? 1 : 2}
-          onChange={(indice) => setAba(indice === 0 ? 'a_fazer' : indice === 1 ? 'pronto' : 'saiu')}
+          activeIndex={indiceAba}
+          onChange={(indice) => setAba(abas[indice])}
         />
       </div>
 
       <div className="px-4 md:hidden">
-        {renderLista(
-          aba === 'a_fazer' ? pedidosAFazer : aba === 'saiu' && colunaSaiu ? pedidosSaiu : pedidosProntos,
-          aba === 'saiu' && !colunaSaiu ? 'pronto' : aba,
+        {abas[indiceAba] === 'a_receber' ? (
+          <ListaAReceberMesas comandas={comandas} barraca={barraca} aoFechada={recarregarComandas} />
+        ) : (
+          renderLista(
+            aba === 'a_fazer' ? pedidosAFazer : aba === 'saiu' && colunaSaiu ? pedidosSaiu : pedidosProntos,
+            aba === 'saiu' && !colunaSaiu ? 'pronto' : aba === 'a_receber' ? 'pronto' : aba,
+          )
         )}
         {(aba === 'pronto' || (aba === 'saiu' && !colunaSaiu)) && (
           <>
@@ -889,7 +903,7 @@ export function Cozinha() {
         )}
       </div>
 
-      <div className={`hidden gap-6 px-6 md:grid ${colunaSaiu ? 'md:grid-cols-3' : 'md:grid-cols-2'}`}>
+      <div className={`hidden gap-6 px-6 md:grid ${abas.length === 4 ? 'md:grid-cols-4' : abas.length === 3 ? 'md:grid-cols-3' : 'md:grid-cols-2'}`}>
         <div>
           <h2 className="mb-4 text-lg font-bold text-mesa-text-primary">
             A Fazer ({pedidosAFazer.length})
@@ -913,6 +927,12 @@ export function Cozinha() {
               Saiu para entrega ({pedidosSaiu.length})
             </h2>
             {renderLista(pedidosSaiu, 'saiu')}
+          </div>
+        )}
+        {abas.includes('a_receber') && (
+          <div>
+            <h2 className="mb-4 text-lg font-bold text-mesa-text-primary">A receber ({comandas.length})</h2>
+            <ListaAReceberMesas comandas={comandas} barraca={barraca} aoFechada={recarregarComandas} />
           </div>
         )}
       </div>

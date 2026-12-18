@@ -59,7 +59,7 @@ describe('ligação na Cozinha', () => {
     assert.match(c, /p\.status === 'pronto' \|\| \(!colunaSaiu && p\.status === 'saiu_entrega'\)/)
   })
   test('a terceira coluna só existe com o interruptor ligado (kanban idêntico ao de antes se desligado)', () => {
-    assert.match(c, /\$\{colunaSaiu \? 'md:grid-cols-3' : 'md:grid-cols-2'\}/)
+    assert.match(c, /abas\.length === 4 \? 'md:grid-cols-4' : abas\.length === 3 \? 'md:grid-cols-3' : 'md:grid-cols-2'/)
     assert.match(c, /\.\.\.\(colunaSaiu\s*\?/)
   })
   test('a folha oferece o link do entregador e Pular', () => {
