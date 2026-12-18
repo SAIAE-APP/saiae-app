@@ -393,7 +393,7 @@ export function PainelRelatorio({
           </p>
           <p className="text-sm text-mesa-text-secondary">
             {atual.aReceberMesas.mesas} mesa{atual.aReceberMesas.mesas === 1 ? '' : 's'} ainda não{' '}
-            {atual.aReceberMesas.mesas === 1 ? 'paga' : 'pagas'}. Fora do total faturado até a conta ser fechada.
+            {atual.aReceberMesas.mesas === 1 ? 'paga' : 'pagas'}. Já incluído no faturamento, mas ainda não recebido até a conta ser fechada.
           </p>
         </SecaoRelatorio>
       )}
