@@ -462,6 +462,17 @@ repetir `versionCode`: subir a cada build. Validar em aparelho Android 7–11 e
   fiscal: o dono confirma com o contador antes de ligar. Ligado, a nota é POR RODADA e leva a sua parte da taxa
   (rateio entre as rodadas, `valor_outras_despesas` por item na FocusNFe); a parte é congelada na trava da emissão em
   `pedidos.nfce_taxa_servico_centavos` (o cupom impresso usa esse valor). A taxa de entrega continua fora.
+  ABA "A RECEBER" NA COZINHA E BLOCO NO FATURAMENTO (2026-12-18, branch `feat/mesa-a-receber`; spec
+  `docs/superpowers/specs/2026-12-18-mesa-a-receber-design.md`, roteiro `docs/roteiro-mesa-a-receber.md`; sem migration):
+  com `comanda_aberta_habilitada` ligado, a Cozinha ganha a aba/coluna "A receber" (`ListaAReceberMesas`, regras puras
+  `abasDaCozinha` e `aReceberDasMesas`) com uma linha por mesa aberta (rodadas, tempo aberta, total parcial) e o botão
+  "Fechar conta", que abre o mesmo `FecharComandaSheet` de `/:slug/mesas`. Desligado, a Cozinha é a de sempre. O rótulo
+  "A receber" agora existe em DOIS sentidos na Cozinha: o selo por pedido (`pagarDepois`) e esta aba por mesa. O
+  Faturamento/Relatório mostra o bloco "A receber (mesas abertas)" (valor e nº de mesas, campo `aReceberMesas` do hook):
+  é o valor JÁ INCLUÍDO no faturamento, destacado à parte; as rodadas das comandas abertas continuam contando no total e
+  na linha "A definir (entrega ou comanda aberta)", e o bloco não altera o total. Textos da Mesa: o botão diz "Abrir conta
+  da Mesa N" / "Adicionar à conta da Mesa N". NÃO validado em navegador nem em aparelho (aba da Cozinha, bloco do
+  Faturamento, textos). Android versionCode 27 / versionName 3.3; o `.aab` é gerado pelo João (ver "Build Android").
   Assistente de configuração: o passo dos modos pergunta "Como você cobra a Mesa?" (liga comanda e taxa). Desmarcar
   Mesa no assistente DESLIGA `comanda_aberta_habilitada` em silêncio, mesmo com comandas abertas (elas continuam
   listadas e fecháveis em `/:slug/mesas` pela URL).

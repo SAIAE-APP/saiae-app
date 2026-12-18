@@ -17,8 +17,9 @@ Sem migration nova. Tudo atrás de `comanda_aberta_habilitada` (desligado = app 
    abertas, uma por mesa: número da mesa, rodadas, tempo aberto, total parcial e botão "Fechar conta" (abre o
    `FecharComandaSheet` atual). Usa `useComandasAbertas`, então vale offline e por Realtime como `/:slug/mesas`.
 2. **Faturamento/Relatório**: a linha hoje chamada "A definir (entrega ou comanda aberta)" ganha, para as mesas abertas,
-   um bloco "A receber (mesas abertas)" logo abaixo do total, com valor e número de mesas. O total faturado NÃO muda
-   (regra atual: não soma valor ainda não cobrado ao recebido); só deixa de ficar escondido.
+   um bloco "A receber (mesas abertas)" logo abaixo do total, com valor e número de mesas. O bloco mostra o valor JÁ
+   INCLUÍDO no faturamento, destacado à parte (as rodadas `na_entrega` das comandas abertas já entram no total e na linha
+   "A definir"); ele não altera o total faturado, só tira da sombra o valor ainda não recebido.
 3. **Textos**: botão de envio na Mesa passa a dizer que a conta fica aberta ("Abrir conta da Mesa N") e o aviso explica que
    a cobrança é no fechamento.
 
