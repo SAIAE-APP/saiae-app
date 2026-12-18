@@ -37,7 +37,7 @@ export function textoBotaoEnviar(modoComanda: boolean, mesa: string, mesaTemComa
   if (mesaTemComanda === undefined) return 'Enviar para a cozinha'
   // Se o operador já digitou "Mesa 5", não vira "Mesa Mesa 5".
   const numero = mesa.trim().replace(/^mesa(?:(?![\p{L}\p{N}_])|(?=[0-9]))[^\p{L}\p{N}]*/iu, '')
-  return `${mesaTemComanda ? 'Adicionar à comanda da' : 'Abrir comanda da'} Mesa ${numero}`
+  return `${mesaTemComanda ? 'Adicionar à conta da' : 'Abrir conta da'} Mesa ${numero}`
 }
 
 export type ComandaAberta = {

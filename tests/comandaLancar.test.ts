@@ -20,8 +20,8 @@ describe('podeEnviarAReceber com comanda aberta', () => {
 
 describe('textoBotaoEnviar', () => {
   test('modo comanda', () => {
-    assert.equal(textoBotaoEnviar(true, '5', true), 'Adicionar à comanda da Mesa 5')
-    assert.equal(textoBotaoEnviar(true, '5', false), 'Abrir comanda da Mesa 5')
+    assert.equal(textoBotaoEnviar(true, '5', true), 'Adicionar à conta da Mesa 5')
+    assert.equal(textoBotaoEnviar(true, '5', false), 'Abrir conta da Mesa 5')
     assert.equal(textoBotaoEnviar(true, ' 5 ', undefined), 'Enviar para a cozinha')
   })
   test('fora do modo comanda devolve o texto de sempre', () => {

@@ -83,11 +83,11 @@ test('taxaPadraoMarcada: só true literal', () => {
 })
 
 test('textoBotaoEnviar: não repete "Mesa" quando o operador já digitou', () => {
-  assert.equal(textoBotaoEnviar(true, 'Mesa 5', false), 'Abrir comanda da Mesa 5')
-  assert.equal(textoBotaoEnviar(true, 'mesa-5', true), 'Adicionar à comanda da Mesa 5')
-  assert.equal(textoBotaoEnviar(true, 'MESA: 5', true), 'Adicionar à comanda da Mesa 5')
-  assert.equal(textoBotaoEnviar(true, ' 5 ', false), 'Abrir comanda da Mesa 5')
-  assert.equal(textoBotaoEnviar(true, 'Mesanino', false), 'Abrir comanda da Mesa Mesanino')
+  assert.equal(textoBotaoEnviar(true, 'Mesa 5', false), 'Abrir conta da Mesa 5')
+  assert.equal(textoBotaoEnviar(true, 'mesa-5', true), 'Adicionar à conta da Mesa 5')
+  assert.equal(textoBotaoEnviar(true, 'MESA: 5', true), 'Adicionar à conta da Mesa 5')
+  assert.equal(textoBotaoEnviar(true, ' 5 ', false), 'Abrir conta da Mesa 5')
+  assert.equal(textoBotaoEnviar(true, 'Mesanino', false), 'Abrir conta da Mesa Mesanino')
 })
 
 test('agruparComandas: duas rodadas viram uma comanda com subtotal somado, da mais antiga à mais nova', () => {
