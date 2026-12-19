@@ -7,6 +7,7 @@ import { carregarResumoCashback } from '../lib/cashbackResumoDados'
 import { useEffect, useMemo, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import {
+  aReceberDasMesas,
   calcularDivisaoPorConsumo,
   calcularDivisaoPorMetodo,
   calcularEstimativaLiquida,
@@ -46,6 +47,8 @@ export type { FiltroRelatorio, TipoFiltroRelatorio } from '../lib/relatorio'
 export type AgregadosRelatorio = {
   pedidos: PedidoComItens[]
   totalBruto: number
+  /** Mesas abertas ainda não pagas: subconjunto de `totalBruto` (já incluído nele; não somar de novo). */
+  aReceberMesas: { valorCentavos: number; mesas: number }
   quantidadePedidos: number
   divisaoPorMetodo: Record<MetodoOuNaoInformado, DivisaoMetodo>
   divisaoPorConsumo: DivisaoPorConsumo
@@ -144,6 +147,7 @@ function agregar(
   return {
     pedidos,
     totalBruto: calcularTotalBruto(pedidos),
+    aReceberMesas: aReceberDasMesas(pedidos),
     quantidadePedidos: pedidos.filter((p) => p.status !== 'cancelado').length,
     divisaoPorMetodo: calcularDivisaoPorMetodo(pedidos),
     divisaoPorConsumo: calcularDivisaoPorConsumo(pedidos),

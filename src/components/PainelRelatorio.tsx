@@ -376,6 +376,18 @@ export function PainelRelatorio({
         )}
       </Card>
 
+      {atual.aReceberMesas.mesas > 0 && (
+        <SecaoRelatorio titulo="A receber (mesas abertas)" icone="table_restaurant">
+          <p className="font-mesa-display text-2xl font-bold text-mesa-text-primary">
+            {formatarPrecoBR(atual.aReceberMesas.valorCentavos)}
+          </p>
+          <p className="text-sm text-mesa-text-secondary">
+            {atual.aReceberMesas.mesas} mesa{atual.aReceberMesas.mesas === 1 ? '' : 's'} ainda não{' '}
+            {atual.aReceberMesas.mesas === 1 ? 'paga' : 'pagas'}. Já incluído no faturamento, mas ainda não recebido até a conta ser fechada.
+          </p>
+        </SecaoRelatorio>
+      )}
+
       {evolucao14Dias.pontos.length > 0 && (
         <SecaoRelatorio titulo="Evolução do faturamento (14 dias)" icone="show_chart">
           <GraficoBarras

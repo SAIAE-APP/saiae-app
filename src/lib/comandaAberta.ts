@@ -1,6 +1,7 @@
 import { semAcentoMaiusculo } from './atendimento.ts'
 import { humanizarMetodo } from './metodoPagamento.ts'
 import { formatarPrecoBR } from './preco.ts'
+import { minutosEntre } from './tempoPedido.ts'
 
 // Regras puras da comanda aberta por mesa e da taxa de serviço.
 // Tudo atrás de interruptor por barraca (desligado por padrão). A taxa de serviço
@@ -37,7 +38,7 @@ export function textoBotaoEnviar(modoComanda: boolean, mesa: string, mesaTemComa
   if (mesaTemComanda === undefined) return 'Enviar para a cozinha'
   // Se o operador já digitou "Mesa 5", não vira "Mesa Mesa 5".
   const numero = mesa.trim().replace(/^mesa(?:(?![\p{L}\p{N}_])|(?=[0-9]))[^\p{L}\p{N}]*/iu, '')
-  return `${mesaTemComanda ? 'Adicionar à comanda da' : 'Abrir comanda da'} Mesa ${numero}`
+  return `${mesaTemComanda ? 'Adicionar à conta da' : 'Abrir conta da'} Mesa ${numero}`
 }
 
 export type ComandaAberta = {
@@ -201,4 +202,10 @@ export function textoBarraComanda(
   const rotulo = mesa ? semAcentoMaiusculo(`MESA ${mesa}`) : ''
   const comMesa = rotulo !== '' && rotulo.length <= colunasBarra
   return { barra: comMesa ? rotulo : senhaNumero, senhaNumero, comMesa }
+}
+
+export function tempoAberta(abertaEm: string): string {
+  const min = minutosEntre(abertaEm, new Date().toISOString())
+  if (min < 60) return `${min} min`
+  return `${Math.floor(min / 60)} h ${String(min % 60).padStart(2, '0')} min`
 }

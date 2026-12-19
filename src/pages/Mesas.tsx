@@ -2,20 +2,13 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router'
 import { useBarracaAtual } from '../layouts/contextoBarraca'
 import { useComandasAbertas } from '../hooks/useComandas'
-import { comandaAbertaLigada, textoBotaoFecharComanda } from '../lib/comandaAberta'
-import { minutosEntre } from '../lib/tempoPedido'
+import { comandaAbertaLigada, tempoAberta, textoBotaoFecharComanda } from '../lib/comandaAberta'
 import { formatarPrecoBR } from '../lib/preco'
 import { FecharComandaSheet } from '../components/FecharComandaSheet'
 import { Button } from '../components/ui/Button'
 import { Card } from '../components/ui/Card'
 import { CabecalhoPagina } from '../components/ui/CabecalhoPagina'
 import { Icone } from '../components/ui/Icone'
-
-function tempoAberta(abertaEm: string): string {
-  const min = minutosEntre(abertaEm, new Date().toISOString())
-  if (min < 60) return `${min} min`
-  return `${Math.floor(min / 60)} h ${String(min % 60).padStart(2, '0')} min`
-}
 
 const rotuloSenha = (n: number | null) => (n == null ? 'sem senha' : `senha ${String(n).padStart(3, '0')}`)
 

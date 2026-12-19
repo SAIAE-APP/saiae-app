@@ -32,6 +32,17 @@ export function ehEntregaDireta(pedido: PedidoComItens): boolean {
   return diferencaMs < 1000
 }
 
+/** Contas de Mesa ainda abertas: rodadas `na_entrega` presas a uma comanda, sem cancelados. Não altera o faturado. */
+export function aReceberDasMesas(pedidos: PedidoComItens[]): { valorCentavos: number; mesas: number } {
+  const rodadas = pedidos.filter(
+    (p) => p.metodo_pagamento === 'na_entrega' && p.comanda_id && p.status !== 'cancelado',
+  )
+  return {
+    valorCentavos: rodadas.reduce((soma, p) => soma + calcularTotalPedido(p), 0),
+    mesas: new Set(rodadas.map((p) => p.comanda_id)).size,
+  }
+}
+
 function naoCancelados(pedidos: PedidoComItens[]): PedidoComItens[] {
   return pedidos.filter((p) => p.status !== 'cancelado')
 }

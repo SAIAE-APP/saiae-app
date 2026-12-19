@@ -1,7 +1,7 @@
 // Taxa de serviço nos relatórios/Caixa e classificação de pedido de comanda aberta. Rodar: npm test
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { calcularDivisaoPorMetodo, pedidosDinheiroDoCaixa, somarTaxasServico } from '../src/lib/relatorio.ts'
+import { aReceberDasMesas, calcularDivisaoPorMetodo, pedidosDinheiroDoCaixa, somarTaxasServico } from '../src/lib/relatorio.ts'
 import type { PedidoComItens } from '../src/types/database.ts'
 
 const de = new Date('2026-10-23T03:00:00.000Z')
@@ -109,4 +109,24 @@ test('caixa: débito, crédito e pix nunca contam como dinheiro', () => {
     aCaixa,
   )
   assert.equal(r.length, 0)
+})
+
+const rodada = (id: string, comanda: string | null, status: string, centavos: number) =>
+  ({
+    id,
+    status,
+    metodo_pagamento: 'na_entrega',
+    comanda_id: comanda,
+    itens_do_pedido: [{ removido: false, preco_centavos_unitario: centavos, quantidade: 1 }],
+  }) as unknown as PedidoComItens
+
+test('aReceberDasMesas: soma só rodadas de comanda aberta não canceladas e conta mesas distintas', () => {
+  const r = aReceberDasMesas([
+    rodada('a', 'c1', 'a_fazer', 1000),
+    rodada('b', 'c1', 'pronto', 500),
+    rodada('c', 'c2', 'cancelado', 9900),
+    rodada('d', null, 'a_fazer', 2000),
+  ])
+  assert.deepEqual(r, { valorCentavos: 1500, mesas: 1 })
+  assert.deepEqual(aReceberDasMesas([]), { valorCentavos: 0, mesas: 0 })
 })
