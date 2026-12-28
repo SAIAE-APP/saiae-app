@@ -1,0 +1,8 @@
+- Desconto no balcão: dê desconto em reais ou em porcentagem direto na confirmação do pedido.
+- Vale alimentação e vale refeição como formas de pagamento (ative em Ajustes).
+- "Cliente está aqui": marque quem já chegou para retirar e a cozinha vê na hora.
+- Observação por prato: com dois ou mais do mesmo item, escreva uma observação para cada um.
+- Repetir pedido: busque o cliente pelo nome ou telefone e repita o último pedido com os preços de hoje.
+- Detalhes da comanda na cozinha com telefone, endereço, valores e forma de pagamento.
+- Gestão por IA: o assistente agora também edita cardápio, pedidos, clientes e configurações da loja.
+- Correções e melhorias de desempenho.
