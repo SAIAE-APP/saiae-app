@@ -12,5 +12,5 @@ PRs: A (UTM), B (Pixel/GA4 no navegador + aviso de cookies + CSP), C (Purchase p
 
 ## Como conferir
 - Cadastro: abrir `app.saiae.com.br/cadastro?utm_source=meta&utm_campaign=teste`, criar a conta e ver `utm_*`/`cadastro_origem_em` em `assinaturas`.
-- Cookies: sem aceitar, a aba Rede não deve chamar `connect.facebook.net` nem `googletagmanager.com`. Aceitando, aparecem; `CompleteRegistration` (Meta) e `sign_up` (GA4) saem ao criar a conta.
+- Cookies: sem aceitar, a aba Rede não deve chamar `connect.facebook.net` nem `googletagmanager.com`. Aceitando, aparecem; `CompleteRegistration` (Meta) e `sign_up` (GA4) saem uma única vez, depois de confirmar o e-mail e entrar na conta (não no clique de criar conta).
 - Compra: com cookies aceitos e `consentimento_marketing = true` na conta, a 1ª cobrança paga envia `Purchase` (event_id = id da fatura Stripe `in_...`) à Meta e `purchase` ao GA4. Renovação e reentrega não repetem (`purchase_enviado_em`).

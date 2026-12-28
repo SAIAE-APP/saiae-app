@@ -3,9 +3,10 @@ import { useLocation } from 'react-router'
 import { Button } from './ui/Button'
 import { abrirLinkExterno } from '../lib/abrirExternoApp'
 import { lerConsentimento, salvarConsentimento, URL_PRIVACIDADE } from '../lib/consentimento'
-import { carregarMedicao, rotaComMedicao } from '../lib/medicao'
+import { carregarMedicao, registrarCadastroConfirmado, rotaComMedicao } from '../lib/medicao'
 import type { DocumentoMedicao, JanelaMedicao } from '../lib/medicao'
 import { ehAppIOS } from '../lib/plataforma'
+import { supabase } from '../lib/supabase'
 
 const carregar = () => carregarMedicao(window as unknown as JanelaMedicao, document as unknown as DocumentoMedicao)
 
@@ -17,8 +18,13 @@ export function AvisoCookies() {
   // pedido de permissão do iOS (App Tracking Transparency), que o app não tem.
   const naRota = !ehAppIOS() && rotaComMedicao(pathname)
   useEffect(() => {
-    if (naRota && escolha === 'granted') carregar()
-  }, [naRota, escolha])
+    if (!naRota || escolha !== 'granted') return
+    carregar()
+    // Cadastro concluído = e-mail confirmado e sessão aberta (não o envio do formulário).
+    void supabase.auth.getSession().then(({ data }) => {
+      if (data.session) registrarCadastroConfirmado(window as unknown as JanelaMedicao, data.session.user)
+    })
+  }, [naRota, escolha, pathname])
   if (!naRota || escolha !== null) return null
 
   function decidir(valor: 'granted' | 'denied') {

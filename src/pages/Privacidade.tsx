@@ -9,9 +9,7 @@ import { Icone } from '../components/ui/Icone'
 // revisão jurídica formal (nenhum advogado revisou), decisão consciente
 // dele mesmo assim.
 //
-// Sem tabela própria de "consentimento de cookies" ou analytics: o app não
-// usa nenhum rastreador de terceiro (confirmado por busca no código,
-// 2026-09-28) — não há seção de cookies além da nota informativa abaixo.
+// Medição de anúncios (Pixel/GA4): só nas telas de entrada e com consentimento (ver src/lib/medicao.ts).
 
 const DATA_VIGENCIA = '24 de outubro de 2026'
 
@@ -444,8 +442,10 @@ export function Privacidade() {
             <ItemLista><strong>Anthropic, Meta e Railway</strong> — atendente automático por WhatsApp e atendimento a interessados (ver seções 8 e 10). A Meta (WhatsApp) e a Railway também entregam o código de confirmação do perfil, os avisos sobre o pedido, o pedido de avaliação e as promoções, quando esses recursos estão ligados (seções 3 e 9).</ItemLista>
           </ul>
           <p>
-            Não usamos ferramentas de analytics, rastreamento de comportamento ou publicidade de
-            terceiros — nenhum dado de uso é compartilhado para fins de marketing.
+            Nas telas de cadastro, login, assinatura e configuração inicial, e só se você aceitar os cookies, usamos o
+            Google Analytics e o Pixel da <strong>Meta</strong> para medir de onde vêm os cadastros e as assinaturas.
+            Quem aceitou também pode ter a primeira assinatura paga informada a essas duas empresas pelo nosso servidor.
+            O cardápio público e a operação da loja não carregam essa medição.
           </p>
         </Secao>
 

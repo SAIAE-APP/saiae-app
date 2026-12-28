@@ -1225,7 +1225,7 @@ nenhum item daqui sozinho, só quando for pedido explicitamente.
 - Medição de anúncios (`lib/medicao.ts`, `AvisoCookies`): Pixel do Meta (442066388679102) e GA4 (G-R72CK0Q5DV) só carregam com
   `localStorage.sx_consent = 'granted'` (mesma chave do site), só em /cadastro, /login, /assinar, /onboarding — nunca no
   cardápio público nem na operação. Sem consentimento nenhum script/evento sai. `index.html` não carrega mais o gtag.
-  Eventos no navegador: CompleteRegistration/sign_up no cadastro; Purchase é SÓ do servidor. CSP libera apenas
+  Eventos no navegador: CompleteRegistration/sign_up só depois do e-mail confirmado, na 1ª sessão (uma vez por conta e navegador, eventID `cadastro_<id>`; inclui /configurar); Purchase é SÓ do servidor. CSP libera apenas
   connect.facebook.net, www.googletagmanager.com, www.google-analytics.com e www.facebook.com. Política de privacidade nos links
   de entrada: https://saiae.com.br/privacidade (a página interna /privacidade segue, usada pelo cardápio e por Excluir conta).
 - Purchase pelo servidor (`_shared/medicaoServidor.ts`, no `invoice.paid` do webhook-stripe): Meta CAPI + GA4 Measurement Protocol, só com

@@ -10,7 +10,7 @@ const URL_PIXEL = 'https://connect.facebook.net/en_US/fbevents.js'
 const URL_GTAG = `https://www.googletagmanager.com/gtag/js?id=${GA4_ID}`
 
 /** Só nas telas de entrada (cadastro/login/assinatura): o cardápio público e a operação nunca carregam medição. */
-const ROTAS_DE_MEDICAO = ['/cadastro', '/login', '/assinar', '/onboarding', '/esqueci-senha']
+const ROTAS_DE_MEDICAO = ['/cadastro', '/login', '/assinar', '/onboarding', '/configurar', '/esqueci-senha']
 export function rotaComMedicao(pathname: string): boolean {
   return ROTAS_DE_MEDICAO.some((r) => pathname === r || pathname.startsWith(`${r}/`))
 }
@@ -73,6 +73,29 @@ export function registrarCadastroCompleto(
   try {
     win.fbq('track', 'CompleteRegistration', {}, { eventID: eventId })
     win.gtag('event', 'sign_up', { method: 'email' })
+    return true
+  } catch {
+    return false
+  }
+}
+
+/** Só conta como cadastro novo quem confirmou o e-mail há pouco (a Meta também deduplica o mesmo eventID por 48 h). */
+export const JANELA_CADASTRO_MS = 48 * 60 * 60 * 1000
+export type UsuarioCadastro = { id: string; email_confirmed_at?: string | null }
+
+/** Uma vez por conta, com eventID fixo (cadastro_<id>), depois do e-mail confirmado. */
+export function registrarCadastroConfirmado(
+  win: JanelaMedicao,
+  usuario: UsuarioCadastro,
+  storage: Pick<Storage, 'getItem' | 'setItem'> = window.localStorage,
+  agora = Date.now(),
+): boolean {
+  try {
+    const chave = `saiae:cadastro-medido:${usuario.id}`
+    const confirmadoEm = Date.parse(usuario.email_confirmed_at ?? '')
+    if (!(agora - confirmadoEm < JANELA_CADASTRO_MS) || storage.getItem(chave)) return false
+    if (!registrarCadastroCompleto(win, `cadastro_${usuario.id}`, storage)) return false
+    storage.setItem(chave, '1')
     return true
   } catch {
     return false

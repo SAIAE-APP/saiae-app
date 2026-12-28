@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { describe, test } from 'node:test'
 import { lerConsentimento } from '../src/lib/consentimento.ts'
-import { carregarMedicao, registrarCadastroCompleto, rotaComMedicao } from '../src/lib/medicao.ts'
+import { carregarMedicao, registrarCadastroCompleto, registrarCadastroConfirmado, rotaComMedicao } from '../src/lib/medicao.ts'
 import type { DocumentoMedicao, JanelaMedicao } from '../src/lib/medicao.ts'
 
 const storageCom = (v: string | null) => ({ getItem: () => v })
@@ -86,5 +86,23 @@ describe('onde a medição roda e o que o CSP libera', () => {
   test('o index.html não carrega mais gtag sozinho', () => {
     const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8')
     assert.doesNotMatch(html, /googletagmanager\.com\/gtag\/js|function gtag/)
+  })
+})
+
+describe('registrarCadastroConfirmado', () => {
+  test('só depois do e-mail confirmado, uma vez por conta, com eventID fixo', () => {
+    const a = ambiente()
+    const dados = new Map([['sx_consent', 'granted']])
+    const storage = { getItem: (k: string) => dados.get(k) ?? null, setItem: (k: string, v: string) => void dados.set(k, v) }
+    carregarMedicao(a.win, a.doc, storage)
+    const agora = Date.parse('2026-12-28T12:00:00Z')
+    const u = { id: 'u1', email_confirmed_at: '2026-12-28T11:00:00Z' }
+    assert.equal(registrarCadastroConfirmado(a.win, { id: 'u1' }, storage, agora), false)
+    assert.equal(registrarCadastroConfirmado(a.win, { id: 'u1', email_confirmed_at: '2026-12-01T00:00:00Z' }, storage, agora), false)
+    assert.equal(registrarCadastroConfirmado(a.win, u, storage, agora), true)
+    assert.equal(registrarCadastroConfirmado(a.win, u, storage, agora), false)
+    const fila = (a.win.fbq as unknown as { queue: unknown[][] }).queue.filter((e) => e[1] === 'CompleteRegistration')
+    assert.equal(fila.length, 1)
+    assert.deepEqual(fila[0][3], { eventID: 'cadastro_u1' })
   })
 })
