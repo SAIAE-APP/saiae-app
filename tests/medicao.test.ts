@@ -41,7 +41,7 @@ describe('carregarMedicao', () => {
     carregarMedicao(a.win, a.doc, storageCom('granted'))
     assert.equal(a.scripts.length, 2)
     const fila = a.win.fbq as unknown as { queue: unknown[][] }
-    assert.deepEqual(fila.queue.map((e) => e.slice(0, 2)), [['init', '442066388679102'], ['track', 'PageView']])
+    assert.deepEqual(fila.queue.map((e) => e.slice(0, 2)), [['init', '1805795217162811'], ['track', 'PageView']])
   })
 })
 

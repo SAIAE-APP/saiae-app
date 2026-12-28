@@ -5,7 +5,7 @@ PRs: A (UTM), B (Pixel/GA4 no navegador + aviso de cookies + CSP), C (Purchase p
 ## Ordem para ligar
 1. Aplicar `20261107100000_origem_cadastro_utm.sql` e `20261107110000_consentimento_marketing_purchase.sql` (o app tolera a falta delas).
 2. Secrets do Supabase (por clipboard, nunca no chat):
-   - `META_CAPI_TOKEN` — token da Conversions API (Gerenciador de Eventos > Pixel 442066388679102 > Configurações).
+   - `META_CAPI_TOKEN` — token da Conversions API (Gerenciador de Eventos > Pixel 1805795217162811 > Configurações).
    - `GA4_API_SECRET` — GA4 > Admin > Fluxos de dados > Measurement Protocol (propriedade de G-R72CK0Q5DV).
    - opcional `META_TEST_EVENT_CODE` — só para testar no "Eventos de teste" da Meta; remover depois.
 3. Reimplantar `webhook-stripe` (`--no-verify-jwt`, como sempre). Sem os dois secrets o envio fica desligado.

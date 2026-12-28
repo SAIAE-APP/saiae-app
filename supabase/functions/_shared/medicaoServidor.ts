@@ -2,7 +2,7 @@
 // tests/medicaoServidor.test.ts com fetch simulado). Regras: só com consentimento (decidido por quem chama), e-mail só
 // em hash SHA-256, mesmo event_id do navegador não existe (Purchase é SÓ do servidor), timeout curto, falha nunca sobe.
 
-export const PIXEL_ID_PADRAO = '442066388679102'
+export const PIXEL_ID_PADRAO = '1805795217162811'
 export const GA4_ID_PADRAO = 'G-R72CK0Q5DV'
 const TIMEOUT_MS = 3000
 

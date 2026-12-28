@@ -4,7 +4,7 @@
 // testado em tests/medicao.test.ts.
 import { lerConsentimento } from './consentimento.ts'
 
-export const PIXEL_ID = '442066388679102'
+export const PIXEL_ID = '1805795217162811'
 export const GA4_ID = 'G-R72CK0Q5DV'
 const URL_PIXEL = 'https://connect.facebook.net/en_US/fbevents.js'
 const URL_GTAG = `https://www.googletagmanager.com/gtag/js?id=${GA4_ID}`
